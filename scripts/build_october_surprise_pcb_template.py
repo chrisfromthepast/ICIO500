@@ -55,17 +55,17 @@ def strip_nets_and_update_fp(fp_txt, new_ref, new_val, new_lib, sch_uuid, at_ove
     # Remove any (net ...) attributes from pads (zero net patching!)
     s = re.sub(r'\n\t*\(net\s+(?:\d+\s+)?"[^"]*"\)', "", fp_txt)
     s = re.sub(r'\s*\(net\s+(?:\d+\s+)?"[^"]*"\)', "", s)
-    # Replace footprint library id
+    # Replace footprint library id and lock mechanical/interconnect footprint in place
     first_nl = s.find("\n")
-    s = f'\t(footprint "{new_lib}"' + s[first_nl:]
+    s = f'\t(footprint "{new_lib}"\n\t\t(locked yes)' + s[first_nl:] if "(locked " not in s[:s.find("\n\t\t(layer ")] else f'\t(footprint "{new_lib}"' + s[first_nl:]
     if at_override:
         s = re.sub(r'\n\t\t\(at [^\)]+\)', f"\n\t\t(at {at_override})", s, count=1)
     # Update Reference & Value properties
     s = re.sub(r'(\(property "Reference" ")[^"]+(")', rf"\g<1>{new_ref}\g<2>", s, count=1)
     if new_val:
         s = re.sub(r'(\(property "Value" ")[^"]+(")', rf"\g<1>{new_val}\g<2>", s, count=1)
-    # Replace or insert (path "/ROOT/UUID") and normalize (sheetname "Root")
-    path_str = f'/{ROOT_UUID}/{sch_uuid}'
+    # Replace or insert KiCad 10 root-sheet (path "/UUID") and normalize (sheetname "Root")
+    path_str = f'/{sch_uuid}'
     s = re.sub(r'\(sheetname "[^"]+"\)', '(sheetname "Root")', s)
     if re.search(r'\(path "[^"]+"\)', s):
         s = re.sub(r'\(path "[^"]+"\)', f'(path "{path_str}")', s, count=1)
@@ -90,7 +90,7 @@ def make_pinsocket_fp(mod_txt, ref, val, at_str, sch_uuid):
             out_lines.append('\t\t' + l.strip())
             out_lines.append(f'\t\t(uuid "{uuid.uuid4()}")')
             out_lines.append(f'\t\t(at {at_str})')
-            out_lines.append(f'\t\t(path "/{ROOT_UUID}/{sch_uuid}")')
+            out_lines.append(f'\t\t(path "/{sch_uuid}")')
             out_lines.append('\t\t(sheetname "Root")')
             out_lines.append('\t\t(sheetfile "october_surprise.kicad_sch")')
             inserted_at = True
@@ -214,7 +214,25 @@ def main():
         f'\t\t(effects\n\t\t\t(font\n\t\t\t\t(size 1.2 1.2)\n\t\t\t\t(thickness 0.2)\n\t\t\t)\n\t\t)\n'
         f'\t)'
     )
-    gr_blocks.extend([pwr_box, pwr_lbl, inp_box, inp_lbl, out_box, out_lbl])
+    dig_box = (
+        f'\t(gr_rect\n'
+        f'\t\t(start 56.75 84)\n'
+        f'\t\t(end 118 145)\n'
+        f'\t\t(stroke\n\t\t\t(width 0.2)\n\t\t\t(type default)\n\t\t)\n'
+        f'\t\t(fill no)\n'
+        f'\t\t(layer "F.SilkS")\n'
+        f'\t\t(uuid "{uuid.uuid4()}")\n'
+        f'\t)'
+    )
+    dig_lbl = (
+        f'\t(gr_text "DIGITAL / DAISY"\n'
+        f'\t\t(at 69.5 86.5 0)\n'
+        f'\t\t(layer "F.SilkS")\n'
+        f'\t\t(uuid "{uuid.uuid4()}")\n'
+        f'\t\t(effects\n\t\t\t(font\n\t\t\t\t(size 1.2 1.2)\n\t\t\t\t(thickness 0.2)\n\t\t\t)\n\t\t)\n'
+        f'\t)'
+    )
+    gr_blocks.extend([pwr_box, pwr_lbl, inp_box, inp_lbl, out_box, out_lbl, dig_box, dig_lbl])
 
     out = header + "\n".join(fp_blocks) + "\n" + "\n".join(gr_blocks) + "\n)\n"
     open(OUT_PCB, "w", encoding="utf-8").write(out)

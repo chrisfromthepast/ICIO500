@@ -46,7 +46,7 @@ LCSC_CATALOG = {
     "C319961": ("5548", "0.0545", "Viking AR06BTCV1000 100R 200V 250mW ±0.1% 25ppm Thin Film 1206"),
     "C110776": ("837615", "0.0275", "Yageo RT0603BRD071KL 1k 75V ±0.1% 25ppm Thin Film 0603"),
     "C113947": ("635226", "0.0138", "BAV21W 200V/250Vrrm 200mA High-Voltage Switching Diode SOD-123"),
-    "C2874007": ("52310", "0.2022", "XFCN IC254V-12-08-0743 Machined Round-Pin DIP-8 Socket (for socketed U2)"),
+    "C2874007": ("52310", "0.2022", "XFCN IC254V-12-08-0743 Machined Round-Pin DIP-8 Socket (for socketed U2, U7)"),
 }
 
 

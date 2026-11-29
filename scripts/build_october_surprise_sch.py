@@ -205,7 +205,8 @@ class SchBuilder:
         if pwr_flag:
             fref = f"#FLG{self.pwr_counter:03d}"
             self.pwr_counter += 1
-            fx, fy = round(x + 2.54, 4), round(y - 2.54, 4)
+            fx = round(x - 2.54, 4) if ang == 180 else round(x + 2.54, 4)
+            fy = round(y - 2.54, 4)
             fpins = self.place(
                 "power:PWR_FLAG",
                 fref,
@@ -218,7 +219,7 @@ class SchBuilder:
                 on_board="no",
                 hide_props=True,
             )
-            self.ortho_wire(pt, fpins["1"], horiz_first=False)
+            self.ortho_wire(pt, fpins["1"], horiz_first=True)
         return pt
 
     def wire(self, p1, p2):
@@ -379,8 +380,8 @@ def build():
     b.place("Mechanical:MountingHole", "MH1", "M3_Mount", G(20), G(82), ang=0, footprint="MountingHole:MountingHole_3.2mm_M3", in_bom="no", exclude_from_sim="yes", ref_off=(-3, -3), val_off=(3, 3))
     b.place("Mechanical:MountingHole", "MH2", "M3_Mount", G(32), G(82), ang=0, footprint="MountingHole:MountingHole_3.2mm_M3", in_bom="no", exclude_from_sim="yes", ref_off=(-3, -3), val_off=(3, 3))
     b.glabel("CHASSIS_GND", (G(20), G(93)), ang=180, shape="passive")
-    r27 = b.place("Device:R", "R27", "10", G(26), G(93), ang=90, footprint=R0603, lcsc="C22859", mpn="0603WAF100JT5E", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    c23 = b.place("Device:C", "C23", "100nF", G(35), G(93), ang=90, footprint=C0603, lcsc="C14663", mpn="CC0603KRX7R9BB104", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
+    r27 = b.place("Device:R", "R27", "10", G(26), G(93), ang=270, footprint=R0603, lcsc="C22859", mpn="0603WAF100JT5E", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    c23 = b.place("Device:C", "C23", "100nF", G(35), G(93), ang=270, footprint=C0603, lcsc="C14663", mpn="CC0603KRX7R9BB104", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
     b.wire((G(20), G(93)), r27["2"])
     b.wire(r27["1"], c23["2"])
     b.wire(c23["1"], b.pwr("GND", G(41), G(93), ang=0))
@@ -389,7 +390,7 @@ def build():
     # +16V_BUS -> L1 (22uH) -> +16V_BUCK -> U1 (TSR 1-2450) -> +5V_BUCK -> L2 (10uH) -> +5V_FILT -> FB3 (600R) -> +5V
     y5_top, y5_mid, y5_gnd = G(26), G(33), G(40)
     b.wire(b.pwr("+16V_BUS", G(46), G(22), ang=0), (G(46), y5_top))
-    l1 = b.place("Device:L", "L1", "22uH", G(52), y5_top, ang=90, footprint=L4020, lcsc="C82401", mpn="SWPA4020S220MT", vrating="1.05A", props=SP_L22U, ref_off=(0, -3.5), val_off=(0, 3.0))
+    l1 = b.place("Device:L", "L1", "22uH", G(52), y5_top, ang=270, footprint=L4020, lcsc="C82401", mpn="SWPA4020S220MT", vrating="1.05A", props=SP_L22U, ref_off=(0, -3.5), val_off=(0, 3.0))
     b.wire((G(46), y5_top), l1["2"])
     u1 = b.place("Converter_DCDC:TSR_1-2450", "U1", "TSR_1-2450", G(80), G(28), ang=0, footprint="Converter_DCDC:Converter_DCDC_TRACO_TSR-1_THT", lcsc="C53183920", mpn="TSR 1-2450", vrating="36V", props=SP_TSR, ref_off=(0, -6.5), val_off=(0, 7.5))
     b.wire(l1["1"], u1["1"])
@@ -402,7 +403,7 @@ def build():
     b.wire(u1["2"], (G(80), y5_gnd))
 
     # U1.3 (+5V_BUCK) -> C3 (220uF) + C31 (10uF) + C33 (100nF) [230.1uF < 470uF limit] -> L2 (10uH) -> +5V_FILT + C32 -> FB3 -> +5V
-    l2 = b.place("Device:L", "L2", "10uH", G(110), y5_top, ang=90, footprint=L4018, lcsc="C6808084", mpn="ANR4018T100M", vrating="1.2A", props=SP_L10U, ref_off=(0, -3.5), val_off=(0, 3.0))
+    l2 = b.place("Device:L", "L2", "10uH", G(110), y5_top, ang=270, footprint=L4018, lcsc="C6808084", mpn="ANR4018T100M", vrating="1.2A", props=SP_L10U, ref_off=(0, -3.5), val_off=(0, 3.0))
     b.wire(u1["3"], l2["2"])
     b.wire(b.pwr("+5V_BUCK", G(90), G(22), ang=0), (G(90), y5_top))
     b.junction((G(90), y5_top)); b.junction((G(97), y5_top)); b.junction((G(103), y5_top))
@@ -413,7 +414,7 @@ def build():
     wire_vert(c31, G(97), y5_top, y5_gnd)
     wire_vert(c33, G(103), y5_top, y5_gnd)
 
-    fb3 = b.place("Device:FerriteBead", "FB3", "600R", G(123), y5_top, ang=90, footprint=L0805, lcsc="C1017", mpn="GZ2012D601TF", vrating="500mA", props=SP_FB600, ref_off=(0, -3.5), val_off=(0, 3.0))
+    fb3 = b.place("Device:FerriteBead", "FB3", "600R", G(123), y5_top, ang=270, footprint=L0805, lcsc="C1017", mpn="GZ2012D601TF", vrating="500mA", props=SP_FB600, ref_off=(0, -3.5), val_off=(0, 3.0))
     b.wire(l2["1"], fb3["2"])
     b.wire(b.pwr("+5V_FILT", G(116), G(22), ang=0, pwr_flag=True), (G(116), y5_top))
     b.junction((G(116), y5_top))
@@ -432,7 +433,7 @@ def build():
     b.glabel("+16V_RAW", (G(46), yp_top), ang=180, shape="input")
     d1 = b.place("Device:D_Schottky", "D1", "SS14", G(53), yp_top, ang=180, footprint="Diode_SMD:D_SMA", lcsc="C2480", mpn="SS14", vrating="40V", props=SP_DSS14, ref_off=(0, -3), val_off=(0, 3))
     b.wire((G(46), yp_top), d1["2"])
-    l3 = b.place("Device:L", "L3", "10uH", G(82), yp_top, ang=90, footprint=L4018, lcsc="C6808084", mpn="ANR4018T100M", vrating="1.2A", props=SP_L10U, ref_off=(0, -3.5), val_off=(0, 3.0))
+    l3 = b.place("Device:L", "L3", "10uH", G(82), yp_top, ang=270, footprint=L4018, lcsc="C6808084", mpn="ANR4018T100M", vrating="1.2A", props=SP_L10U, ref_off=(0, -3.5), val_off=(0, 3.0))
     b.wire(d1["1"], l3["2"])
     b.wire(b.pwr("+16V_BUS", G(61), G(50), ang=0, pwr_flag=True), (G(61), yp_top))
     b.junction((G(61), yp_top)); b.junction((G(63), yp_top)); b.junction((G(71), yp_top))
@@ -441,7 +442,7 @@ def build():
     wire_vert(d19, G(63), yp_top, yp_gnd)
     wire_vert(c1, G(71), yp_top, yp_gnd)
 
-    fb1 = b.place("Device:FerriteBead", "FB1", "600R", G(101), yp_top, ang=90, footprint=L0805, lcsc="C1017", mpn="GZ2012D601TF", vrating="500mA", props=SP_FB600, ref_off=(0, -3.5), val_off=(0, 3.0))
+    fb1 = b.place("Device:FerriteBead", "FB1", "600R", G(101), yp_top, ang=270, footprint=L0805, lcsc="C1017", mpn="GZ2012D601TF", vrating="500mA", props=SP_FB600, ref_off=(0, -3.5), val_off=(0, 3.0))
     b.wire(l3["1"], fb1["2"])
     b.wire(b.pwr("+16V_FILT", G(91), G(50), ang=0, pwr_flag=True), (G(91), yp_top))
     b.junction((G(91), yp_top))
@@ -468,7 +469,7 @@ def build():
     b.glabel("-16V_RAW", (G(46), ym_bot), ang=180, shape="input")
     d2 = b.place("Device:D_Schottky", "D2", "SS14", G(53), ym_bot, ang=0, footprint="Diode_SMD:D_SMA", lcsc="C2480", mpn="SS14", vrating="40V", props=SP_DSS14, ref_off=(0, -3), val_off=(0, 3))
     b.wire((G(46), ym_bot), d2["1"])  # Pin 1 (K) <- -16V_RAW
-    l4 = b.place("Device:L", "L4", "10uH", G(82), ym_bot, ang=90, footprint=L4018, lcsc="C6808084", mpn="ANR4018T100M", vrating="1.2A", props=SP_L10U, ref_off=(0, -3.5), val_off=(0, 3.0))
+    l4 = b.place("Device:L", "L4", "10uH", G(82), ym_bot, ang=270, footprint=L4018, lcsc="C6808084", mpn="ANR4018T100M", vrating="1.2A", props=SP_L10U, ref_off=(0, -3.5), val_off=(0, 3.0))
     b.wire(d2["2"], l4["2"])          # Pin 2 (A) -> -16V_BUS
     b.wire(b.pwr("-16V_BUS", G(61), G(95), ang=270, pwr_flag=True), (G(61), ym_bot))
     b.junction((G(61), ym_bot)); b.junction((G(63), ym_bot)); b.junction((G(71), ym_bot))
@@ -478,7 +479,7 @@ def build():
     b.wire((G(71), ym_gnd), c2["1"])  # Pin 1 (+) -> GND
     b.wire(c2["2"], (G(71), ym_bot))  # Pin 2 (-) -> -16V_BUS
 
-    fb2 = b.place("Device:FerriteBead", "FB2", "600R", G(101), ym_bot, ang=90, footprint=L0805, lcsc="C1017", mpn="GZ2012D601TF", vrating="500mA", props=SP_FB600, ref_off=(0, -3.5), val_off=(0, 3.0))
+    fb2 = b.place("Device:FerriteBead", "FB2", "600R", G(101), ym_bot, ang=270, footprint=L0805, lcsc="C1017", mpn="GZ2012D601TF", vrating="500mA", props=SP_FB600, ref_off=(0, -3.5), val_off=(0, 3.0))
     b.wire(l4["1"], fb2["2"])
     b.wire(b.pwr("-16V_FILT", G(91), G(95), ang=270, pwr_flag=True), (G(91), ym_bot))
     b.junction((G(91), ym_bot))
@@ -510,8 +511,8 @@ def build():
     b.glabel("IN_P", (G(148), y_ip), ang=180, shape="input")
     b.glabel("IN_N", (G(148), y_in), ang=180, shape="input")
 
-    r1 = b.place("Device:R", "R1", "100", G(156), y_ip, ang=90, footprint=R1206, lcsc="C319961", mpn="AR06BTCV1000", vrating="200V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    r2 = b.place("Device:R", "R2", "100", G(156), y_in, ang=90, footprint=R1206, lcsc="C319961", mpn="AR06BTCV1000", vrating="200V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r1 = b.place("Device:R", "R1", "100", G(156), y_ip, ang=270, footprint=R1206, lcsc="C319961", mpn="AR06BTCV1000", vrating="200V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r2 = b.place("Device:R", "R2", "100", G(156), y_in, ang=270, footprint=R1206, lcsc="C319961", mpn="AR06BTCV1000", vrating="200V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
     b.wire((G(148), y_ip), r1["2"])
     b.wire((G(148), y_in), r2["2"])
 
@@ -526,8 +527,8 @@ def build():
     c14 = b.place("Device:C", "C14", "100pF", x_rf2, G(53), ang=0, footprint=C0603, lcsc="C107033", mpn="CC0603JRNPO0BN101", vrating="100V", props=SP_C, ref_off=(-4.5, 0), val_off=(4.5, 0))
     b.wire((x_rf2, y_ip), c14["1"]); b.wire(c14["2"], (x_rf2, y_in))
 
-    c12 = b.place("Device:C", "C12", "1uF", G(176), y_ip, ang=90, footprint=FILM5, lcsc="C2840662", mpn="MEB105J100V82CL0035", vrating="100V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
-    c13 = b.place("Device:C", "C13", "1uF", G(176), y_in, ang=90, footprint=FILM5, lcsc="C2840662", mpn="MEB105J100V82CL0035", vrating="100V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
+    c12 = b.place("Device:C", "C12", "1uF", G(176), y_ip, ang=270, footprint=FILM5, lcsc="C2840662", mpn="MEB105J100V82CL0035", vrating="100V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
+    c13 = b.place("Device:C", "C13", "1uF", G(176), y_in, ang=270, footprint=FILM5, lcsc="C2840662", mpn="MEB105J100V82CL0035", vrating="100V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
     b.wire((x_rf2, y_ip), c12["2"])
     b.wire((x_rf2, y_in), c13["2"])
 
@@ -553,8 +554,8 @@ def build():
     b.wire(d6["2"], b.pwr("-16V", x_cl, y_in + G(10), ang=270))
 
     # Stoppers R28, R29 (1k) -> Socketed U2A, U2B buffers
-    r28 = b.place("Device:R", "R28", "1k", G(200), y_ip, ang=90, footprint=R0603, lcsc="C110776", mpn="RT0603BRD071KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    r29 = b.place("Device:R", "R29", "1k", G(200), y_in, ang=90, footprint=R0603, lcsc="C110776", mpn="RT0603BRD071KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r28 = b.place("Device:R", "R28", "1k", G(200), y_ip, ang=270, footprint=R0603, lcsc="C110776", mpn="RT0603BRD071KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r29 = b.place("Device:R", "R29", "1k", G(200), y_in, ang=270, footprint=R0603, lcsc="C110776", mpn="RT0603BRD071KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
     b.wire((G(196), y_ip), r28["2"]); b.wire((G(196), y_in), r29["2"])
 
     u2_notes = "Machined DIP-8 socket C2874007 (IC254V-12-08-0743): install OPA1656IDR on SOIC8-to-DIP8 adapter or dual DIP-8 op-amp"
@@ -567,12 +568,13 @@ def build():
 
     # U3A Diff Amp (G = +1.5k / 10k = +0.1500x, 0 deg)
     u3a = b.place("Amplifier_Operational:LM2904", "U3", "OPA1656", G(248), G(54), ang=0, unit=1, footprint=SOIC8, lcsc="C1849431", mpn="OPA1656IDR", vrating="36V", props=SP_OPA, ref_off=(-2, -7), val_off=(4, 7))
-    r5 = b.place("Device:R", "R5", "10k", G(228), G(40), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    r7 = b.place("Device:R", "R7", "10k", G(228), G(68), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r5 = b.place("Device:R", "R5", "10k", G(228), G(40), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r7 = b.place("Device:R", "R7", "10k", G(228), G(68), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
     b.ortho_wire(u2a["1"], r5["2"], horiz_first=False)
     b.ortho_wire(u2b["7"], r7["2"], horiz_first=False)
-    b.ortho_wire(r5["1"], u3a["3"], mid_x=G(236))
-    b.ortho_wire(r7["1"], u3a["2"], mid_x=G(236))
+    b.wire(r5["1"], (G(234), G(40))); b.wire((G(234), G(40)), (G(236), G(40)))
+    b.ortho_wire((G(236), G(40)), u3a["3"], horiz_first=False)
+    b.ortho_wire(r7["1"], (G(238), u3a["2"][1]), mid_x=G(236)); b.wire((G(238), u3a["2"][1]), u3a["2"])
     b.junction(u3a["3"]); b.junction(u3a["2"])
 
     # R6 (1.5k) + C15 (220pF) on U3A.+ to GND (staggered taps avoid 4-way junction)
@@ -581,18 +583,18 @@ def build():
     b.wire((G(234), G(40)), r6["2"]); b.junction((G(234), G(40)))
     b.wire(r6["1"], (G(234), G(26))); b.wire((G(234), G(26)), (G(242), G(26)))
     b.wire((G(238), G(26)), b.pwr("GND", G(238), G(23), ang=180)); b.junction((G(238), G(26)))
-    b.wire((G(242), G(26)), c15["1"]); b.wire(c15["2"], (G(242), G(40))); b.wire((G(242), G(40)), (G(234), G(40)))
+    b.wire((G(242), G(26)), c15["1"]); b.wire(c15["2"], (G(242), G(40))); b.wire((G(242), G(40)), (G(236), G(40))); b.junction((G(236), G(40)))
 
     # R8 (1.5k) + C16 (220pF) feedback around U3A
-    r8 = b.place("Device:R", "R8", "1.5k", G(248), G(66), ang=90, footprint=R0603, lcsc="C705741", mpn="RT0603BRD071K5L", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    c16 = b.place("Device:C", "C16", "220pF", G(248), G(74), ang=90, footprint=C0603, lcsc="C27675", mpn="CL10C221JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
-    b.wire(u3a["2"], (G(238), u3a["2"][1])); b.wire((G(238), u3a["2"][1]), (G(238), G(74))); b.wire((G(238), G(74)), c16["2"]); b.wire((G(238), G(66)), r8["2"]); b.junction((G(238), G(66)))
+    r8 = b.place("Device:R", "R8", "1.5k", G(248), G(66), ang=270, footprint=R0603, lcsc="C705741", mpn="RT0603BRD071K5L", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    c16 = b.place("Device:C", "C16", "220pF", G(248), G(74), ang=270, footprint=C0603, lcsc="C27675", mpn="CL10C221JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
+    b.wire((G(238), u3a["2"][1]), (G(238), G(74))); b.junction((G(238), u3a["2"][1])); b.wire((G(238), G(74)), c16["2"]); b.wire((G(238), G(66)), r8["2"]); b.junction((G(238), G(66)))
     b.wire(r8["1"], (G(258), G(66))); b.wire(c16["1"], (G(258), G(74))); b.wire((G(258), G(74)), (G(258), G(66))); b.junction((G(258), G(66)))
-    b.wire((G(258), G(66)), (G(258), u3a["1"][1])); b.wire((G(258), u3a["1"][1]), u3a["1"]); b.junction(u3a["1"])
+    b.wire((G(258), G(66)), (G(258), u3a["1"][1])); b.wire(u3a["1"], (G(258), u3a["1"][1])); b.junction((G(258), u3a["1"][1]))
 
     # R9 (100R) + Symmetric 4x Antiparallel 1N4148W Clamp (D11..D18) -> DAISY_AUDIO_IN
-    r9 = b.place("Device:R", "R9", "100", G(264), G(54), ang=90, footprint=R0603, lcsc="C22775", mpn="0603WAF1000T5E", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    b.wire(u3a["1"], r9["2"])
+    r9 = b.place("Device:R", "R9", "100", G(264), G(54), ang=270, footprint=R0603, lcsc="C22775", mpn="0603WAF1000T5E", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    b.wire((G(258), u3a["1"][1]), r9["2"])
     x_cl_pos, x_cl_neg, x_out_d = G(278), G(288), G(298)
     b.wire(r9["1"], (x_out_d, G(54)))
     b.junction((x_cl_pos, G(54))); b.junction((x_cl_neg, G(54)))
@@ -619,14 +621,81 @@ def build():
     # =========================================================================
     # ZONE 3: DAISY SEED, SATELLITE / ENCODER HEADERS & DECOUPLING (Bottom-Left)
     # =========================================================================
-    b.box(14, 134, 184, 282)
-    b.text("3. DAISY SEED (3V3_A ISOLATED, D15=PIN22), HEADERS & OP-AMP DECOUPLING", 16.5, 139)
+    b.box(14, 134, 184, 286)
+    b.text("3. DAISY SEED (3V3_A ISOLATED, 3V3_D_FP FILTERED, ENC RC+ESD, D15=PIN22)", 16.5, 138.5)
+
+    def place_enc_channel(x0, y0, raw_net, gpio_net, r_pu_ref, r_ser_ref, c_deb_ref, d_hi_ref, d_lo_ref):
+        gx0 = G(x0)
+        gy0 = G(y0)
+        b.glabel(raw_net, (gx0, gy0), ang=180, shape="input")
+        rpu = b.place("Device:R", r_pu_ref, "10k", gx0 + G(3), gy0 - G(5), ang=0, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(-4.0, -1.2), val_off=(-4.0, 1.5))
+        b.wire((gx0 + G(3), gy0 - G(8)), rpu["1"])
+        b.glabel("3V3_D_FP", (gx0 + G(3), gy0 - G(8)), ang=0, shape="bidirectional")
+        b.wire(rpu["2"], (gx0 + G(3), gy0))
+        b.wire((gx0, gy0), (gx0 + G(3), gy0))
+        b.junction((gx0 + G(3), gy0))
+        rser = b.place("Device:R", r_ser_ref, "1k", gx0 + G(7), gy0, ang=270, footprint=R0603, lcsc="C110776", mpn="RT0603BRD071KL", vrating="75V", props=SP_R, ref_off=(0, -3.5), val_off=(0, 3.5))
+        b.wire((gx0 + G(3), gy0), rser["2"])
+        # Filtered / clamped node from rser["1"] to gpio_net
+        xc, xd = gx0 + G(12), gx0 + G(17)
+        x_out = gx0 + G(20)
+        b.wire(rser["1"], (x_out, gy0))
+        b.junction((xc, gy0))
+        b.junction((xd, gy0))
+        cdeb = b.place("Device:C", c_deb_ref, "100nF", xc, gy0 + G(5), ang=0, footprint=C0603, lcsc="C14663", mpn="CC0603KRX7R9BB104", vrating="50V", props=SP_C, ref_off=(-4.0, -1.2), val_off=(-4.0, 1.5))
+        wire_vert(cdeb, xc, gy0, gy0 + G(8))
+        b.pwr("GND", xc, gy0 + G(8), ang=0)
+        # Dual 1N4148W ESD clamps (ang=270: Pin 1 K top, Pin 2 A bottom)
+        dhi = b.place("Device:D", d_hi_ref, "1N4148W", xd, gy0 - G(4), ang=270, footprint="Diode_SMD:D_SOD-123", lcsc="C81598", mpn="1N4148W", vrating="100V", props=SP_D1N4148, ref_off=(-3.5, 0), val_off=(3.5, 0))
+        dlo = b.place("Device:D", d_lo_ref, "1N4148W", xd, gy0 + G(4), ang=270, footprint="Diode_SMD:D_SOD-123", lcsc="C81598", mpn="1N4148W", vrating="100V", props=SP_D1N4148, ref_off=(-3.5, 0), val_off=(3.5, 0))
+        b.wire((xd, gy0 - G(8)), dhi["1"])
+        b.glabel("3V3_D_FP", (xd, gy0 - G(8)), ang=0, shape="bidirectional")
+        b.wire(dhi["2"], (xd, gy0))
+        b.wire((xd, gy0), dlo["1"])
+        b.wire(dlo["2"], b.pwr("GND", xd, gy0 + G(8), ang=0))
+        b.glabel(gpio_net, (x_out, gy0), ang=0, shape="output")
+
+    # Tier 1 (y0 = G(120)): 3V3_D -> FB4 -> 3V3_D_FP, I2C1 100R damping + 10k pull-ups, ENC_SW conditioning
+    fb4 = b.place("Device:FerriteBead", "FB4", "600R", G(22), G(120), ang=270, footprint=L0805, lcsc="C1017", mpn="GZ2012D601TF", vrating="500mA", props=SP_FB600, ref_off=(0, -3.5), val_off=(0, 3.5))
+    b.wire((G(18), G(120)), fb4["2"])
+    b.glabel("3V3_D", (G(18), G(120)), ang=180, shape="bidirectional")
+    b.wire(fb4["1"], (G(26), G(120)))
+    b.pwr("3V3_D_FP", G(26), G(120), ang=0, pwr_flag=True)
+
+    # I2C1_SCL -> R31 (100R) -> I2C1_SCL_FP (+ R33 10k pull-up to 3V3_D_FP)
+    b.glabel("I2C1_SCL", (G(46), G(120)), ang=180, shape="bidirectional")
+    r31 = b.place("Device:R", "R31", "100", G(50), G(120), ang=270, footprint=R0603, lcsc="C22775", mpn="0603WAF1000T5E", vrating="75V", props=SP_R, ref_off=(0, -3.5), val_off=(0, 3.5))
+    b.wire((G(46), G(120)), r31["2"])
+    b.wire(r31["1"], (G(57), G(120)))
+    b.junction((G(54), G(120)))
+    r33 = b.place("Device:R", "R33", "10k", G(54), G(115), ang=0, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(3.8, -1.2), val_off=(3.8, 1.5))
+    b.wire((G(54), G(112)), r33["1"])
+    b.glabel("3V3_D_FP", (G(54), G(112)), ang=0, shape="bidirectional")
+    b.wire(r33["2"], (G(54), G(120)))
+    b.glabel("I2C1_SCL_FP", (G(57), G(120)), ang=0, shape="bidirectional")
+
+    # I2C1_SDA -> R32 (100R) -> I2C1_SDA_FP (+ R34 10k pull-up to 3V3_D_FP)
+    b.glabel("I2C1_SDA", (G(76), G(120)), ang=180, shape="bidirectional")
+    r32 = b.place("Device:R", "R32", "100", G(80), G(120), ang=270, footprint=R0603, lcsc="C22775", mpn="0603WAF1000T5E", vrating="75V", props=SP_R, ref_off=(0, -3.5), val_off=(0, 3.5))
+    b.wire((G(76), G(120)), r32["2"])
+    b.wire(r32["1"], (G(87), G(120)))
+    b.junction((G(84), G(120)))
+    r34 = b.place("Device:R", "R34", "10k", G(84), G(115), ang=0, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(3.8, -1.2), val_off=(3.8, 1.5))
+    b.wire((G(84), G(112)), r34["1"])
+    b.glabel("3V3_D_FP", (G(84), G(112)), ang=0, shape="bidirectional")
+    b.wire(r34["2"], (G(84), G(120)))
+    b.glabel("I2C1_SDA_FP", (G(87), G(120)), ang=0, shape="bidirectional")
+
+    # Encoder Switch channel (Tier 1 right) + A/B channels (Tier 2 at y0 = G(136))
+    place_enc_channel(111, 120, "ENC_SW_RAW", "GPIO_ENC_SW_D17", "R37", "R40", "C46", "D25", "D26")
+    place_enc_channel(24, 136, "ENC_A_RAW", "GPIO_ENC_A_D15", "R35", "R38", "C44", "D21", "D22")
+    place_enc_channel(68, 136, "ENC_B_RAW", "GPIO_ENC_B_D16", "R36", "R39", "C45", "D23", "D24")
 
     j_dl = b.place(
-        "Connector_Generic:Conn_01x20", "J_DAISY_L1", "B-2200S20P-A120", G(34), G(148),
+        "Connector_Generic:Conn_01x20", "J_DAISY_L1", "B-2200S20P-A120", G(34), G(167),
         footprint="Connector_PinSocket_2.54mm:PinSocket_1x20_P2.54mm_Vertical",
         lcsc="C124410", mpn="B-2200S20P-A120", exclude_from_sim="yes",
-        notes="Daisy Seed Left Header Pins 1..20", ref_off=(-8, -28), val_off=(6, -28),
+        notes="Daisy Seed Left Header Pins 1..20", ref_off=(5, -22), val_off=(5, -18),
     )
     dl_map = {
         "12": ("I2C1_SCL", "bidirectional"),
@@ -650,11 +719,11 @@ def build():
             b.nc(p)
 
     j_dr = b.place(
-        "Connector_Generic:Conn_01x20", "J_DAISY_R1", "B-2200S20P-A120", G(76), G(148),
+        "Connector_Generic:Conn_01x20", "J_DAISY_R1", "B-2200S20P-A120", G(76), G(167),
         footprint="Connector_PinSocket_2.54mm:PinSocket_1x20_P2.54mm_Vertical",
         lcsc="C124410", mpn="B-2200S20P-A120", exclude_from_sim="yes",
         notes="Daisy Seed Right Header Pins 21..40 (Pin 1=Daisy 21 .. Pin 20=Daisy 40)",
-        ref_off=(-8, -28), val_off=(6, -28),
+        ref_off=(5, -22), val_off=(5, -18),
     )
     dr_map = {
         "1": ("3V3_A", None),
@@ -680,9 +749,9 @@ def build():
         else:
             b.nc(p)
 
-    # U6 2x10 Right-Angle Faceplate Header
+    # U6 2x10 Right-Angle Faceplate Header (powered via filtered 3V3_D_FP & damped I2C1_*_FP)
     u6 = b.place(
-        "Connector_Generic:Conn_02x10_Odd_Even", "U6", "2541WR-2x10P", G(116), G(136),
+        "Connector_Generic:Conn_02x10_Odd_Even", "U6", "2541WR-2x10P", G(124), G(148),
         footprint="Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Horizontal",
         lcsc="C5383093", mpn="2541WR-2x10P", exclude_from_sim="yes",
         ref_off=(-6, -15), val_off=(8, -15),
@@ -693,22 +762,23 @@ def build():
         st = (p[0] + dx, p[1])
         b.wire(p, st)
         if i == 15:
-            b.glabel("I2C1_SCL", st, ang=180, shape="output")
+            b.glabel("I2C1_SCL_FP", st, ang=180, shape="bidirectional")
         elif i == 17:
-            b.glabel("I2C1_SDA", st, ang=180, shape="bidirectional")
+            b.glabel("I2C1_SDA_FP", st, ang=180, shape="bidirectional")
         elif i == 20:
-            b.wire(st, b.pwr("3V3_D", st[0] + G(2), st[1], ang=0))
+            b.wire(st, (st[0] + G(2), st[1]))
+            b.glabel("3V3_D_FP", (st[0] + G(2), st[1]), ang=0, shape="bidirectional")
         else:
             b.wire(st, b.pwr("GND", st[0] + (G(2) if dx > 0 else -G(2)), st[1], ang=0))
 
-    # J_ENC1 1x5 Right-Angle Encoder Header
+    # J_ENC1 1x5 Right-Angle Encoder Header (raw contacts -> hardware RC+ESD filter)
     jenc = b.place(
-        "Connector_Generic:Conn_01x05", "J_ENC1", "HX_PZ2.54-1x5P_WZ", G(118), G(168),
+        "Connector_Generic:Conn_01x05", "J_ENC1", "HX_PZ2.54-1x5P_WZ", G(124), G(173),
         footprint="Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Horizontal",
         lcsc="C32713264", mpn="HX PZ2.54-1x5P WZ", exclude_from_sim="yes",
         ref_off=(-6, -9), val_off=(6, -9),
     )
-    enc_map = {"1": "GPIO_ENC_SW_D17", "2": "GND", "3": "GPIO_ENC_B_D16", "4": "GND", "5": "GPIO_ENC_A_D15"}
+    enc_map = {"1": "ENC_SW_RAW", "2": "GND", "3": "ENC_B_RAW", "4": "GND", "5": "ENC_A_RAW"}
     for i in range(1, 6):
         p = jenc[str(i)]
         st = (p[0] - G(6), p[1])
@@ -717,13 +787,13 @@ def build():
         if nn == "GND":
             b.wire(st, b.pwr("GND", st[0] - G(2), st[1], ang=0))
         else:
-            b.glabel(nn, st, ang=180, shape="input")
+            b.glabel(nn, st, ang=180, shape="output")
 
     # Op-Amp Power Units U2C, U3C, U4C, U7C + Spare U4B unity follower
     sock_notes = "Machined DIP-8 socket C2874007 (IC254V-12-08-0743): install OPA1656IDR on SOIC8-to-DIP8 adapter or dual DIP-8 op-amp"
     for idx_u, ref_u in enumerate(["U2", "U3", "U4", "U7"]):
         ux = G(30 + idx_u * 20)
-        uy = G(190)
+        uy = G(194)
         fp_u = DIP8_SOCK if ref_u in ("U2", "U7") else SOIC8
         lcsc_u = "C2874007" if ref_u in ("U2", "U7") else "C1849431"
         mpn_u = "OPA1656_ON_DIP8_SOCKET" if ref_u in ("U2", "U7") else "OPA1656IDR"
@@ -732,28 +802,31 @@ def build():
         b.wire(pu["8"], b.pwr("+16V", pu["8"][0], pu["8"][1] - G(2), ang=0))
         b.wire(pu["4"], b.pwr("-16V", pu["4"][0], pu["4"][1] + G(2), ang=270))
 
-    u4b = b.place("Amplifier_Operational:LM2904", "U4", "OPA1656", G(122), G(190), ang=0, unit=2, footprint=SOIC8, lcsc="C1849431", mpn="OPA1656IDR", vrating="36V", props=SP_OPA, ref_off=(-2, -7), val_off=(4, 7))
+    u4b = b.place("Amplifier_Operational:LM2904", "U4", "OPA1656", G(124), G(194), ang=0, unit=2, footprint=SOIC8, lcsc="C1849431", mpn="OPA1656IDR", vrating="36V", props=SP_OPA, ref_off=(-2, -7), val_off=(4, 7))
     b.wire(b.pwr("GND", u4b["5"][0] - G(3), u4b["5"][1], ang=0), u4b["5"])
-    b.wire(u4b["6"], (G(114), u4b["6"][1])); b.wire((G(114), u4b["6"][1]), (G(114), G(198))); b.wire((G(114), G(198)), (G(130), G(198))); b.wire((G(130), G(198)), u4b["7"])
+    b.wire(u4b["6"], (G(116), u4b["6"][1])); b.wire((G(116), u4b["6"][1]), (G(116), G(201))); b.wire((G(116), G(201)), (G(132), G(201))); b.wire((G(132), G(201)), u4b["7"])
 
-    # Decoupling caps (100nF 50V X7R)
-    b.text("POWER & OP-AMP LOCAL DECOUPLING (100nF 50V X7R)", 16.5, 250, size=1.35)
+    # Decoupling caps (+5V bulk+HF, 3V3_D, 3V3_D_FP bulk+HF, 3V3_A, +/-16V op-amps)
+    b.text("POWER, DAISY RAIL & OP-AMP LOCAL DECOUPLING", 16.5, 258, size=1.35)
     dec_specs = [
-        ("C6", "+5V", "GND", 20, 210),
-        ("C7", "3V3_D", "GND", 32, 210),
-        ("C8", "3V3_A", "GND", 44, 210),
-        ("C17", "+16V", "GND", 56, 210),
-        ("C18", "GND", "-16V", 68, 210),
-        ("C19", "+16V", "GND", 80, 210),
-        ("C20", "GND", "-16V", 92, 210),
-        ("C21", "+16V", "GND", 104, 210),
-        ("C22", "GND", "-16V", 116, 210),
-        ("C24", "+16V", "GND", 128, 210),
-        ("C25", "GND", "-16V", 140, 210),
+        ("C6", "+5V", "GND", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 18, 214),
+        ("C41", "+5V", "GND", "10uF", C1206, "C76666", "C3216X7R1V106KT000E", "35V", 27, 214),
+        ("C7", "3V3_D", "GND", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 36, 214),
+        ("C42", "3V3_D_FP", "GND", "10uF", C1206, "C76666", "C3216X7R1V106KT000E", "35V", 45, 214),
+        ("C43", "3V3_D_FP", "GND", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 54, 214),
+        ("C8", "3V3_A", "GND", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 63, 214),
+        ("C17", "+16V", "GND", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 72, 214),
+        ("C18", "GND", "-16V", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 81, 214),
+        ("C19", "+16V", "GND", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 90, 214),
+        ("C20", "GND", "-16V", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 99, 214),
+        ("C21", "+16V", "GND", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 108, 214),
+        ("C22", "GND", "-16V", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 117, 214),
+        ("C24", "+16V", "GND", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 126, 214),
+        ("C25", "GND", "-16V", "100nF", C0603, "C14663", "CC0603KRX7R9BB104", "50V", 135, 214),
     ]
-    for cref, top_n, bot_n, gx, gy in dec_specs:
+    for cref, top_n, bot_n, cval, cfp, clcsc, cmpn, cvr, gx, gy in dec_specs:
         cx, cy = G(gx), G(gy)
-        cp = b.place("Device:C", cref, "100nF", cx, cy, ang=0, footprint=C0603, lcsc="C14663", mpn="CC0603KRX7R9BB104", vrating="50V", props=SP_C, ref_off=(-4, -1), val_off=(-4, 1.8))
+        cp = b.place("Device:C", cref, cval, cx, cy, ang=0, footprint=cfp, lcsc=clcsc, mpn=cmpn, vrating=cvr, props=SP_C, ref_off=(-3.8, -1.2), val_off=(-3.8, 1.5))
         b.wire(b.pwr(top_n, cx, cy - G(5), ang=0), cp["1"])
         b.wire(cp["2"], b.pwr(bot_n, cx, cy + G(5), ang=270 if bot_n == "-16V" else 0))
 
@@ -766,7 +839,7 @@ def build():
     b.glabel("DAISY_AUDIO_OUT", (G(160), G(130)), ang=180, shape="input")
     r30 = b.place("Device:R", "R30", "47k", G(164), G(140), ang=0, footprint=R0603, lcsc="C326725", mpn="RT0603BRD0747KL", vrating="75V", props=SP_R, ref_off=(-4.5, 0), val_off=(4.5, 0))
     b.wire((G(160), G(130)), (G(170), G(130))); b.junction((G(164), G(130))); b.wire((G(164), G(130)), r30["1"]); b.wire(r30["2"], b.pwr("GND", G(164), G(146), ang=0))
-    r10 = b.place("Device:R", "R10", "1k", G(174), G(130), ang=90, footprint=R0603, lcsc="C110776", mpn="RT0603BRD071KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r10 = b.place("Device:R", "R10", "1k", G(174), G(130), ang=270, footprint=R0603, lcsc="C110776", mpn="RT0603BRD071KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
     b.wire((G(170), G(130)), r10["2"])
     u3b = b.place("Amplifier_Operational:LM2904", "U3", "OPA1656", G(188), G(132), ang=0, unit=2, footprint=SOIC8, lcsc="C1849431", mpn="OPA1656IDR", vrating="36V", props=SP_OPA, ref_off=(-2, -7), val_off=(4, 7))
     b.wire(r10["1"], u3b["5"])
@@ -775,52 +848,52 @@ def build():
     r12 = b.place("Device:R", "R12", "4.22k", G(176), G(142), ang=0, footprint=R0603, lcsc="C860418", mpn="RT0603BRB074K22L", vrating="75V", props=SP_R, ref_off=(-4.5, 0), val_off=(4.5, 0))
     b.wire((G(180), u3b["6"][1]), (G(176), u3b["6"][1])); b.wire((G(176), u3b["6"][1]), r12["1"]); b.wire(r12["2"], b.pwr("GND", G(176), G(148), ang=0))
 
-    r11 = b.place("Device:R", "R11", "10k", G(188), G(144), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    c26 = b.place("Device:C", "C26", "47pF", G(188), G(151), ang=90, footprint=C0603, lcsc="C1671", mpn="CL10C470JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
+    r11 = b.place("Device:R", "R11", "10k", G(188), G(144), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    c26 = b.place("Device:C", "C26", "47pF", G(188), G(151), ang=270, footprint=C0603, lcsc="C1671", mpn="CL10C470JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
     b.wire((G(180), u3b["6"][1]), (G(180), G(151))); b.junction((G(180), G(144))); b.wire((G(180), G(144)), r11["2"]); b.wire((G(180), G(151)), c26["2"])
     b.wire(r11["1"], (G(196), G(144))); b.wire(c26["1"], (G(196), G(151))); b.wire((G(196), G(151)), (G(196), G(144))); b.junction((G(196), G(144)))
-    b.wire((G(196), G(144)), (G(196), u3b["7"][1])); b.wire((G(196), u3b["7"][1]), u3b["7"]); b.junction(u3b["7"])
+    b.wire((G(196), G(144)), (G(196), u3b["7"][1])); b.wire(u3b["7"], (G(196), u3b["7"][1])); b.junction((G(196), u3b["7"][1]))
 
     vdrv_p_x = G(204)
-    b.wire(u3b["7"], (vdrv_p_x, u3b["7"][1])); b.junction((vdrv_p_x, u3b["7"][1]))
+    b.wire((G(196), u3b["7"][1]), (vdrv_p_x, u3b["7"][1])); b.junction((vdrv_p_x, u3b["7"][1]))
 
     # U4A Unity Inverter -> V_DRV_N (10k low-noise + 47pF)
-    r13 = b.place("Device:R", "R13", "10k", G(212), G(170), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r13 = b.place("Device:R", "R13", "10k", G(212), G(170), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
     b.wire((vdrv_p_x, u3b["7"][1]), (vdrv_p_x, G(170))); b.wire((vdrv_p_x, G(170)), r13["2"])
     u4a = b.place("Amplifier_Operational:LM2904", "U4", "OPA1656", G(226), G(168), ang=0, unit=1, footprint=SOIC8, lcsc="C1849431", mpn="OPA1656IDR", vrating="36V", props=SP_OPA, ref_off=(-2, -7), val_off=(4, 7))
-    b.wire(r13["1"], u4a["2"]); b.junction(u4a["2"])
+    b.wire(r13["1"], (G(218), u4a["2"][1])); b.wire((G(218), u4a["2"][1]), u4a["2"])
     b.wire(b.pwr("GND", u4a["3"][0] - G(3), u4a["3"][1], ang=0), u4a["3"])
-    r14 = b.place("Device:R", "R14", "10k", G(226), G(180), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    c27 = b.place("Device:C", "C27", "47pF", G(226), G(187), ang=90, footprint=C0603, lcsc="C1671", mpn="CL10C470JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
-    b.wire(u4a["2"], (G(218), u4a["2"][1])); b.wire((G(218), u4a["2"][1]), (G(218), G(187))); b.junction((G(218), G(180))); b.wire((G(218), G(180)), r14["2"]); b.wire((G(218), G(187)), c27["2"])
+    r14 = b.place("Device:R", "R14", "10k", G(226), G(180), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    c27 = b.place("Device:C", "C27", "47pF", G(226), G(187), ang=270, footprint=C0603, lcsc="C1671", mpn="CL10C470JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
+    b.wire((G(218), u4a["2"][1]), (G(218), G(187))); b.junction((G(218), u4a["2"][1])); b.junction((G(218), G(180))); b.wire((G(218), G(180)), r14["2"]); b.wire((G(218), G(187)), c27["2"])
     b.wire(r14["1"], (G(234), G(180))); b.wire(c27["1"], (G(234), G(187))); b.wire((G(234), G(187)), (G(234), G(180))); b.junction((G(234), G(180)))
-    b.wire((G(234), G(180)), (G(234), u4a["1"][1])); b.wire((G(234), u4a["1"][1]), u4a["1"]); b.junction(u4a["1"])
+    b.wire((G(234), G(180)), (G(234), u4a["1"][1])); b.wire(u4a["1"], (G(234), u4a["1"][1])); b.junction((G(234), u4a["1"][1]))
 
-    vdrv_p = (G(242), u3b["7"][1])
+    vdrv_p = (G(244), u3b["7"][1])
     vdrv_n = (G(240), u4a["1"][1])
     b.wire((vdrv_p_x, u3b["7"][1]), vdrv_p)
-    b.wire(u4a["1"], vdrv_n)
+    b.wire((G(234), u4a["1"][1]), vdrv_n)
 
     # U7A (+OUT_P CCOS half, DIP-8 socketed + 10k low-noise)
     u7_notes = "Machined DIP-8 socket C2874007 (IC254V-12-08-0743): install OPA1656IDR on SOIC8-to-DIP8 adapter or dual DIP-8 op-amp"
     u7a = b.place("Amplifier_Operational:LM2904", "U7", "OPA1656", G(272), G(134), ang=0, unit=1, footprint=DIP8_SOCK, lcsc="C2874007", mpn="OPA1656_ON_DIP8_SOCKET", vrating="36V", notes=u7_notes, props=SP_OPA, ref_off=(-2, -7), val_off=(4, 7))
-    r15 = b.place("Device:R", "R15", "10k", G(256), u7a["2"][1], ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    r17 = b.place("Device:R", "R17", "10k", G(256), u7a["3"][1], ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    r18 = b.place("Device:R", "R18", "10k", G(256), u7a["3"][1] - G(7), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    b.ortho_wire(vdrv_n, r15["2"], mid_x=G(240))
-    b.ortho_wire(vdrv_p, r17["2"], mid_x=G(244))
-    b.wire(r15["1"], u7a["2"]); b.junction(u7a["2"])
-    b.wire(r17["1"], u7a["3"]); b.junction(u7a["3"])
-    b.wire(r18["1"], (G(264), r18["1"][1])); b.wire((G(264), r18["1"][1]), u7a["3"])
+    r15 = b.place("Device:R", "R15", "10k", G(256), u7a["2"][1], ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r17 = b.place("Device:R", "R17", "10k", G(256), u7a["3"][1], ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r18 = b.place("Device:R", "R18", "10k", G(256), u7a["3"][1] - G(7), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    b.wire(vdrv_n, (G(240), r15["2"][1])); b.wire((G(240), r15["2"][1]), r15["2"]); b.junction(vdrv_n)
+    b.wire(vdrv_p, (G(244), r17["2"][1])); b.wire((G(244), r17["2"][1]), r17["2"]); b.junction((G(244), r17["2"][1]))
+    b.wire(r15["1"], (G(264), u7a["2"][1])); b.wire((G(264), u7a["2"][1]), u7a["2"]); b.junction((G(264), u7a["2"][1]))
+    b.wire(r17["1"], (G(264), u7a["3"][1])); b.wire((G(264), u7a["3"][1]), u7a["3"]); b.junction((G(264), u7a["3"][1]))
+    b.wire(r18["1"], (G(264), r18["1"][1])); b.wire((G(264), r18["1"][1]), (G(264), u7a["3"][1]))
 
-    r16 = b.place("Device:R", "R16", "10k", G(272), G(146), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    c28 = b.place("Device:C", "C28", "47pF", G(272), G(153), ang=90, footprint=C0603, lcsc="C1671", mpn="CL10C470JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
-    b.wire(u7a["2"], (G(264), u7a["2"][1])); b.wire((G(264), u7a["2"][1]), (G(264), G(153))); b.junction((G(264), G(146))); b.wire((G(264), G(146)), r16["2"]); b.wire((G(264), G(153)), c28["2"])
+    r16 = b.place("Device:R", "R16", "10k", G(272), G(146), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    c28 = b.place("Device:C", "C28", "47pF", G(272), G(153), ang=270, footprint=C0603, lcsc="C1671", mpn="CL10C470JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
+    b.wire((G(264), u7a["2"][1]), (G(264), G(153))); b.junction((G(264), G(146))); b.wire((G(264), G(146)), r16["2"]); b.wire((G(264), G(153)), c28["2"])
     b.wire(r16["1"], (G(280), G(146))); b.wire(c28["1"], (G(280), G(153))); b.wire((G(280), G(153)), (G(280), G(146))); b.junction((G(280), G(146)))
-    b.wire((G(280), G(146)), (G(280), u7a["1"][1])); b.wire((G(280), u7a["1"][1]), u7a["1"]); b.junction(u7a["1"])
+    b.wire((G(280), G(146)), (G(280), u7a["1"][1])); b.wire(u7a["1"], (G(280), u7a["1"][1])); b.junction((G(280), u7a["1"][1]))
 
-    r19 = b.place("Device:R", "R19", "49.9", G(288), u7a["1"][1], ang=90, footprint=R1206, lcsc="C728678", mpn="RT1206BRE0749R9L", vrating="200V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    b.wire(u7a["1"], r19["2"])
+    r19 = b.place("Device:R", "R19", "49.9", G(288), u7a["1"][1], ang=270, footprint=R1206, lcsc="C728678", mpn="RT1206BRE0749R9L", vrating="200V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    b.wire((G(280), u7a["1"][1]), r19["2"])
     b.wire(r19["1"], (G(312), u7a["1"][1])); b.junction((G(296), u7a["1"][1])); b.junction((G(302), u7a["1"][1])); b.junction((G(308), u7a["1"][1]))
     b.glabel("OUT_P", (G(312), u7a["1"][1]), ang=0, shape="output")
     r20 = b.place("Device:R", "R20", "10k", G(296), u7a["1"][1] + G(8), ang=0, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(-4.5, 0), val_off=(4.5, 0))
@@ -831,23 +904,23 @@ def build():
 
     # U7B (-OUT_N CCOS half, DIP-8 socketed + 10k low-noise)
     u7b = b.place("Amplifier_Operational:LM2904", "U7", "OPA1656", G(272), G(176), ang=0, unit=2, footprint=DIP8_SOCK, lcsc="C2874007", mpn="OPA1656_ON_DIP8_SOCKET", vrating="36V", notes=u7_notes, props=SP_OPA, ref_off=(-2, -7), val_off=(4, 7))
-    r21 = b.place("Device:R", "R21", "10k", G(256), u7b["6"][1], ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    r23 = b.place("Device:R", "R23", "10k", G(256), u7b["5"][1], ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    r24 = b.place("Device:R", "R24", "10k", G(256), u7b["5"][1] - G(7), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    b.ortho_wire(vdrv_p, r21["2"], mid_x=G(244)); b.junction((G(244), r17["2"][1]))
-    b.ortho_wire(vdrv_n, r23["2"], mid_x=G(240)); b.junction((G(240), r15["2"][1]))
-    b.wire(r21["1"], u7b["6"]); b.junction(u7b["6"])
-    b.wire(r23["1"], u7b["5"]); b.junction(u7b["5"])
-    b.wire(r24["1"], (G(264), r24["1"][1])); b.wire((G(264), r24["1"][1]), u7b["5"])
+    r21 = b.place("Device:R", "R21", "10k", G(256), u7b["6"][1], ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r23 = b.place("Device:R", "R23", "10k", G(256), u7b["5"][1], ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    r24 = b.place("Device:R", "R24", "10k", G(256), u7b["5"][1] - G(7), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    b.ortho_wire((G(244), r17["2"][1]), r21["2"], horiz_first=False)
+    b.ortho_wire(vdrv_n, r23["2"], horiz_first=False)
+    b.wire(r21["1"], (G(264), u7b["6"][1])); b.wire((G(264), u7b["6"][1]), u7b["6"]); b.junction((G(264), u7b["6"][1]))
+    b.wire(r23["1"], (G(264), u7b["5"][1])); b.wire((G(264), u7b["5"][1]), u7b["5"]); b.junction((G(264), u7b["5"][1]))
+    b.wire(r24["1"], (G(264), r24["1"][1])); b.wire((G(264), r24["1"][1]), (G(264), u7b["5"][1]))
 
-    r22 = b.place("Device:R", "R22", "10k", G(272), G(188), ang=90, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    c29 = b.place("Device:C", "C29", "47pF", G(272), G(195), ang=90, footprint=C0603, lcsc="C1671", mpn="CL10C470JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
-    b.wire(u7b["6"], (G(264), u7b["6"][1])); b.wire((G(264), u7b["6"][1]), (G(264), G(195))); b.junction((G(264), G(188))); b.wire((G(264), G(188)), r22["2"]); b.wire((G(264), G(195)), c29["2"])
+    r22 = b.place("Device:R", "R22", "10k", G(272), G(188), ang=270, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    c29 = b.place("Device:C", "C29", "47pF", G(272), G(195), ang=270, footprint=C0603, lcsc="C1671", mpn="CL10C470JB8NNNC", vrating="50V", props=SP_C, ref_off=(0, -3), val_off=(0, 3))
+    b.wire((G(264), u7b["6"][1]), (G(264), G(195))); b.junction((G(264), G(188))); b.wire((G(264), G(188)), r22["2"]); b.wire((G(264), G(195)), c29["2"])
     b.wire(r22["1"], (G(280), G(188))); b.wire(c29["1"], (G(280), G(195))); b.wire((G(280), G(195)), (G(280), G(188))); b.junction((G(280), G(188)))
-    b.wire((G(280), G(188)), (G(280), u7b["7"][1])); b.wire((G(280), u7b["7"][1]), u7b["7"]); b.junction(u7b["7"])
+    b.wire((G(280), G(188)), (G(280), u7b["7"][1])); b.wire(u7b["7"], (G(280), u7b["7"][1])); b.junction((G(280), u7b["7"][1]))
 
-    r25 = b.place("Device:R", "R25", "49.9", G(288), u7b["7"][1], ang=90, footprint=R1206, lcsc="C728678", mpn="RT1206BRE0749R9L", vrating="200V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
-    b.wire(u7b["7"], r25["2"])
+    r25 = b.place("Device:R", "R25", "49.9", G(288), u7b["7"][1], ang=270, footprint=R1206, lcsc="C728678", mpn="RT1206BRE0749R9L", vrating="200V", props=SP_R, ref_off=(0, -3), val_off=(0, 3))
+    b.wire((G(280), u7b["7"][1]), r25["2"])
     b.wire(r25["1"], (G(312), u7b["7"][1])); b.junction((G(296), u7b["7"][1])); b.junction((G(302), u7b["7"][1])); b.junction((G(308), u7b["7"][1]))
     b.glabel("OUT_N", (G(312), u7b["7"][1]), ang=0, shape="output")
     r26 = b.place("Device:R", "R26", "10k", G(296), u7b["7"][1] + G(8), ang=0, footprint=R0603, lcsc="C95204", mpn="RT0603BRD0710KL", vrating="75V", props=SP_R, ref_off=(-4.5, 0), val_off=(4.5, 0))
@@ -896,8 +969,28 @@ def build():
         + ')\n'
     )
     os.makedirs(os.path.dirname(OUT_SCH), exist_ok=True)
+    # Gate: zero colinear overlapping wires (prevents KiCad GUI F8 wire-merge shorting!)
+    wires = []
+    for el in b.elements:
+        m = re.match(r'\s*\(wire \(pts \(xy ([\d.-]+) ([\d.-]+)\) \(xy ([\d.-]+) ([\d.-]+)\)\)', el)
+        if m:
+            wires.append(tuple(map(float, m.groups())))
+    overlaps = []
+    for i in range(len(wires)):
+        x1, y1, x2, y2 = wires[i]
+        for j in range(i + 1, len(wires)):
+            a1, b1, a2, b2 = wires[j]
+            if abs(y1 - y2) < 1e-3 and abs(b1 - b2) < 1e-3 and abs(y1 - b1) < 1e-3:
+                lo, hi = max(min(x1, x2), min(a1, a2)), min(max(x1, x2), max(a1, a2))
+                if hi - lo > 1e-3:
+                    overlaps.append(("H", round(y1, 2), round(lo, 2), round(hi, 2)))
+            elif abs(x1 - x2) < 1e-3 and abs(a1 - a2) < 1e-3 and abs(x1 - a1) < 1e-3:
+                lo, hi = max(min(y1, y2), min(b1, b2)), min(max(y1, y2), max(b1, b2))
+                if hi - lo > 1e-3:
+                    overlaps.append(("V", round(x1, 2), round(lo, 2), round(hi, 2)))
+    assert not overlaps, f"Colinear overlapping wires detected ({len(overlaps)}): {overlaps[:10]}"
     open(OUT_SCH, "w", encoding="utf-8").write(sch_text)
-    print(f"Wrote {OUT_SCH} ({len(sch_text)} bytes)")
+    print(f"Wrote {OUT_SCH} ({len(sch_text)} bytes, 0 overlapping wires across {len(wires)} segments)")
 
 
 if __name__ == "__main__":

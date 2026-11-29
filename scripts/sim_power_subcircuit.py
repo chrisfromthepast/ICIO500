@@ -87,6 +87,7 @@ I_BUCK_REFL +16V_BUCK 0 DC 0 SIN(0 0 500k)
 I_BUCK_5V   0 +5V_BUCK  DC 0 SIN(0 0 500k)
 I_SURGE_P   0 +16V_BUS  DC 0 PULSE(0 0 10u 1u 1u 100u 1m)
 I_SURGE_M   -16V_BUS 0  DC 0 PULSE(0 0 10u 1u 1u 100u 1m)
+.options reltol=0.003 method=gear itl4=100
 .end
 """
     ng, cir_txt = build_session(bench_main)
