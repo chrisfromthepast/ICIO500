@@ -28,5 +28,6 @@ Item,Designators,Qty,Value,Footprint,Mount,Manufacturer,MPN,Alt_MPN_or_Notes
 27,R30,1,47k 0.1%,R_0603_1608Metric,SMT,Yageo,RT0603BRD0747KL,0.1% 25ppm Thin Film 0603
 28,"R9, R31, R32",3,100R 1%,R_0603_1608Metric,SMT,Yageo,RC0603FR-07100RL,1% Thick Film 0603
 29,U1,1,5V 1A Buck SIP-3,Converter_DCDC_TRACO_TSR-1_THT,THT,Traco Power,TSR 1-2450,Non-isolated 5V 1A DC-DC converter
-30,"U2, U7",2,DIP-8 Socket Only,DIP-8_W7.62mm_Socket,THT,Mill-Max,110-43-308-41-001000,Socket ONLY (machined round-pin); customer installs OPA1656PA post-assembly
+30,"U2, U7",2,DIP-8 Machined Socket,DIP-8_W7.62mm_Socket,THT,Mill-Max,110-43-308-41-001000,Machined round-pin DIP-8 socket (soldered to board); holds TI OPA2134PA
 31,"U3, U4",2,OPA1656IDR,SOIC-8_3.9x4.9mm_P1.27mm,SMT,Texas Instruments,OPA1656IDR,SOIC-8 FET-input Audio Op-Amp
+32,"U2, U7",2,OPA2134PA,DIP-8_W7.62mm_Socket,Socketed,Texas Instruments,OPA2134PA,Active DIP-8 FET-input dual audio op-amp; insert into U2/U7 sockets after soldering; DO NOT substitute NE5532

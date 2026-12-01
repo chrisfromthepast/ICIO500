@@ -20,11 +20,11 @@
 > Attached is a single archive (`ICIO500_CyberCityCircuits_RFQ_3Boards.zip`) containing Gerbers, US-distributor BOMs (MPNs), centroid CPLs, and top/bottom renders for all 3 boards:
 >
 > 1. **`01_carrier_october_surprise`** — Main Audio Carrier (`148.82 × 114.30 mm`, 4-layer FR4, `1.6 mm`, Lead-Free HASL or ENIG)
->    - `128` parts total (`119` SMT on Top side + `9` THT) across `31` BOM lines.
->    - **Special note:** `U2` and `U7` are **DIP-8 machined sockets ONLY** (`Mill-Max 110-43-308-41-001000`); we install the DIP-8 op-amps post-assembly. No firmware flashing needed.
+>    - `128` board-level placements (`119` SMT on Top side + `9` THT) across `32` BOM lines (`31` soldered + `1` socketed IC line).
+>    - **Special note (`U2, U7`):** Board gets `2×` **Mill-Max machined DIP-8 sockets** (`110-43-308-41-001000`) soldered at `U2` and `U7`, populated with **`2× TI OPA2134PA`** (Active PDIP-8 FET-input audio op-amp; please quote with `OPA2134PA` included/installed in sockets, OR sockets-only — **do NOT substitute `NE5532`**, and no EOL/NRND parts). No firmware flashing needed.
 > 2. **`02_faceplate_satellite`** — Active LED Bargraph/Ring Satellite (`35.10 × 113.35 mm`, 2-layer FR4, `0.8 mm`, Matte Black soldermask preferred, HASL/OSP)
 >    - `41` SMT parts total (all on Bottom side, `0` THT) across `14` BOM lines. No blind-slot milling — standard NPTH oval slots (`1.92 × 1.68 mm`) only.
->    - **Special note #1 (Reverse-mount LEDs):** `D1–D16` (`Lite-On LTST-C230*` or `Xinglight XL-3216*-FB`, `1206`) mount upside-down on the bottom side over the `1.92 × 1.68 mm` oval slots (`2.40 mm` inner pad gap → `0.40 mm` pad overlap per side).
+>    - **Special note #1 (Reverse-mount LEDs):** `D1–D16` (`Lite-On LTST-C230*` or `Xinglight XL-3216*-FB`, `1206`) mount upside-down on the bottom side over the `1.92 × 1.68 mm` oval slots (`2.40 mm` inner pad gap → `0.40 mm` pad overlap per side). *(Note: LED duty-limiting is handled in Daisy firmware to keep `+16 V` VPR rack current within `130 mA`.)*
 >    - **Special note #2 (`J1` 2×10 SMD female header):** `Samtec SSM-110-L-DV` is listed on `J1` (pad centers at `±2.52 mm`, pad size `3.00 × 1.00 mm`, outer span `8.04 mm`; mates `0.64 mm` sq pins); please confirm footprint compatibility during DFM review (Alt: `hanxia HX PM2.54-2x10P TP`).
 > 3. **`03_encoder_board`** — Rotary Encoder Sub-Board (`18.00 × 27.40 mm`, 2-layer FR4, `1.6 mm`, Black)
 >    - `2` THT parts (`1× Bourns PEC11R-4020F-S0024` top + `1× Sullins PPPC051LFBN-RC` 1×5 female socket bottom).
@@ -40,7 +40,7 @@
 
 | # | Board Folder | Size (mm) | Layers / Thick | Soldermask / Finish | BOM Lines | Total Parts | Mount Breakdown | Notes |
 |---:|---|---|---:|---|---:|---:|---|---|
-| **1** | `01_carrier_october_surprise` | `148.82 × 114.30` | 4L / `1.6 mm` | Green (or Black) / Lead-Free HASL or ENIG | 31 | 128 | **119 SMT** (Top) + **9 THT** | Gold/ENIG fingers on `J1` edge connector if specified; `U2/U7` sockets only |
+| **1** | `01_carrier_october_surprise` | `148.82 × 114.30` | 4L / `1.6 mm` | Green (or Black) / Lead-Free HASL or ENIG | 32 | 128 (`+2` socketed) | **119 SMT** (Top) + **9 THT** + **2 Socketed** | Gold/ENIG fingers on `J1` edge connector if specified; `U2/U7` `Mill-Max` sockets w/ `TI OPA2134PA` |
 | **2** | `02_faceplate_satellite` | `35.10 × 113.35` | 2L / `0.8 mm` | Matte Black / Lead-Free HASL or OSP | 14 | 41 | **41 SMT** (Bottom) + **0 THT** | `D1–D16` reverse-mount 1206 over NPTH oval slots (`0.40 mm` pad overlap/side) |
 | **3** | `03_encoder_board` | `18.00 × 27.40` | 2L / `1.6 mm` | Black / Lead-Free HASL | 2 | 2 | **0 SMT** + **2 THT** | `ENC1` on Top, `P1` 1×5 female socket on Bottom |
 
