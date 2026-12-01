@@ -321,7 +321,7 @@ def run():
 
     # 3. Compute exact KiCad 3D GUI/Render offsets at DUMMY (54.175, 102.85) under rotate (0, 90, 0)
     _, z_sat_max = measure_satellite_step_bounds(sat_step)
-    sat_ox = 0.675
+    sat_ox = 0.000
     x_sat_front = sat_ox - z_sat_max  # DUMMY-relative X of satellite F.Cu front face
 
     ox_diff = x_sat_front + z_diff_min
