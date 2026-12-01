@@ -1,0 +1,25 @@
+JLCPCB SMT Order SMT026112064205 (PCB 2688741A_Y61) — Engineering Note & Upload Guide
+======================================================================================
+
+1. COPY-PASTE ENGINEERING / ORDER REMARK (for JLCPCB SMT upload / checkout / Live Chat)
+----------------------------------------------------------------------------------------
+For SMT order SMT026112064205 (PCB 2688741A_Y61):
+
+1) Replaced BOM & CPL: Please assemble all 46 placements on the Bottom (B.Cu) side per faceplate_milled_bom_corrected.csv and faceplate_milled_cpl_corrected.csv. BR1 and BR2 (Wuerth 7466303) are intentionally DNP/omitted (0-stock).
+
+2) D1-D16 reverse-mount 1206 LEDs (XL-3216SURC-FB / XL-3216UYC-FB / XL-3216UGC-FB / XL-3216UBC-FB): The 2.40 mm inner pad gap leaves 0.40 mm terminal overlap per pad over the 2.00 x 1.80 mm blind pockets (D1-D10) and 1.92 x 1.68 mm oval slots (D11-D16) by design to maintain 0.20 mm clearance to the slot edge. Please approve and assemble D1-D16 with this 0.40 mm pad overlap. (If your production line cannot solder 0.40 mm pad overlap, please proceed with Option B for D1-D16 only — leave D1-D16 unpopulated and assemble the remaining 30 parts.)
+
+3) Polarity confirmation:
+   - D1-D14 (CPL Rotation 0 deg): Cathode (-) sits on the LEFT pad (marked by the white silkscreen dot on the PCB).
+   - D15-D16 (CPL Rotation 180 deg): Cathode (-) sits on the RIGHT pad (marked by the white silkscreen dot on the PCB).
+   - U1 (PCA9555PW, CPL Rotation 270 deg): Pin 1 sits at the bottom-left corner next to the white silkscreen dot.
+
+
+2. FILES TO UPLOAD
+------------------
+- JLCPCB BOM + Placement Uploader:
+    * BOM: faceplate_milled_bom_corrected.csv
+    * CPL: faceplate_milled_cpl_corrected.csv
+
+- JLCPCB Live Chat (if .csv attachments are blocked):
+    * ZIP: SMT026112064205_corrected_bom_cpl.zip (contains both CSVs above with Windows CRLF line endings)
