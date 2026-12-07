@@ -1,6 +1,6 @@
 """
 Generate SendCutSend / Ponoko 1:1 mm laser-cutting DXF + 3D STEP files and a composite stackup
-preview PNG matching the hidden 0.8 mm 2-layer Satellite PCB (kicad/faceplate_satellite.kicad_pcb).
+preview PNG matching the hidden 0.8 mm 2-layer Satellite PCB (kicad/icio500_satellite.kicad_pcb).
 
 Outputs inside fabrication/satellite_faceplate/sendcutsend_panels/:
   1. icio500_faceplate_wood_0.125in_slots.{dxf,step}               (0.125" / 3.175 mm Wood cut-only)
@@ -39,18 +39,11 @@ HOLES_MOUNT_PCB = [
     ("MH2",      19.050, 129.390, 3.200),  # VPR-500 bottom rack mount
     ("MH_TOP_L",  5.050,  24.000, 2.700),  # Top-left decorative M2.5 screw
     ("MH_TOP_R", 33.050,  24.000, 2.700),  # Top-right decorative M2.5 screw
-    ("ENC",      19.050, 109.350, 7.200),  # Bourns PEC11R M7 threaded bushing
+    ("ENC",      19.050, 109.350, 9.500),  # Bourns PEL12T-4226G-S1024 M9x0.75 threaded bushing
 ]
 
-# Skirt LEDs D11..D16 around (19.050, 109.350) R=10.00mm -> Ø2.40 mm ports (>=75% of 3.18mm wood thickness)
-SKIRT_PORTS_PCB = [
-    ("D11", 19.050,  99.350, 2.400),
-    ("D12", 27.710, 104.350, 2.400),
-    ("D13", 27.710, 114.350, 2.400),
-    ("D14", 19.050, 119.350, 2.400),
-    ("D15", 10.390, 114.350, 2.400),
-    ("D16", 10.390, 104.350, 2.400),
-]
+# Rev 3.0: Encoder skirt LEDs (D11..D16) removed in favor of Bourns PEL12T RGB illuminated clear shaft
+SKIRT_PORTS_PCB = []
 
 # 10 Horizontal VU bar-graph slots over D1..D10 @ X=19.05, Y=20.0..92.0 mm (7.20 x 2.40 mm stadium pills)
 VU_SLOTS_PCB = [(f"D{i + 1}", 19.050, 20.000 + 8.000 * i, 7.200, 2.400) for i in range(10)]
@@ -66,7 +59,7 @@ GASKET_RECT_PCB = (2.000, 15.000, 36.100, 122.500, 1.000)
 GASKET_HOLES_PCB = [
     ("MH_TOP_L",  5.050,  24.000, 2.700),
     ("MH_TOP_R", 33.050,  24.000, 2.700),
-    ("ENC",      19.050, 109.350, 7.400),
+    ("ENC",      19.050, 109.350, 9.800),
 ]
 
 
@@ -752,7 +745,7 @@ def generate_dxfs(out_dir):
 
 
 def render_preview(out_dir):
-    sat = pcbnew.LoadBoard("kicad/faceplate_satellite.kicad_pcb")
+    sat = pcbnew.LoadBoard("kicad/icio500_satellite.kicad_pcb")
 
     W_IMG, H_IMG = 2400, 1480
     img = Image.new("RGB", (W_IMG, H_IMG), "#FFFFFF")
@@ -928,7 +921,7 @@ def render_preview(out_dir):
     draw.rectangle([RX, 945, 2350, 1410], fill="#ECFDF5", outline="#10B981", width=3)
     draw.text((RX + 24, 965), "VERIFIED COMPATIBILITY WITH IN-PRODUCTION BOARDS & SENDCUTSEND", fill="#065F46", font=f_h2)
     bullets = [
-        "1. Zero changes to in-production Carrier (icio500) & Encoder (encoder_board) — BR1/BR2, J1<->U6, PEC11R mate 1:1.",
+        "1. Mates 3-board Rev 3 architecture (icio500_carrier + icio500_encoder PEL12T + 0.8 mm VU icio500_satellite).",
         "2. Satellite PCB (35.10 x 113.35 mm, 0.8 mm 2L FR4) stays inset >=1.5 mm L/R & 10 mm Top/Bot (invisible from rack).",
         "3. Standard full NPTH 1.92x1.68mm LED slots eliminate JLCPCB blind-slot fee cleanly across all D1..D16.",
         "4. Wide-Skirt Capstan v2 Knob (Ø25.2 mm hood hides D11..D16 LED ports) w/ zero bore shim (1.5 mm halo gap).",

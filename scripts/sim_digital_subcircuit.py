@@ -2,7 +2,7 @@
 """In-KiCad ngspice verification suite for Subcircuit #4 (DIGITAL / DAISY) ONLY.
 
 Loads KiCad's built-in ngspice.dll directly against the untouched SPICE netlist
-exported from kicad/october_surprise.kicad_sch via `kicad-cli`.
+exported from kicad/icio500_carrier.kicad_sch via `kicad-cli`.
 """
 
 import ctypes
@@ -12,14 +12,14 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from sim_october_surprise import (
+from sim_carrier import (
     export_kicad_netlist,
     NgSpiceSession,
     parse_caps_from_cir,
     CAP_RATINGS_V,
 )
 
-DIGITAL_CAPS = {"C6", "C7", "C8", "C41", "C42", "C43", "C44", "C45", "C46"}
+DIGITAL_CAPS = {"C6", "C7", "C8", "C41", "C42", "C43", "C44", "C45", "C46", "C47", "C48", "C49"}
 PLOT_OUT = os.path.join("docs", "subcircuit4_digital_spice.png")
 _NG = None
 
@@ -58,7 +58,7 @@ def open_deck(cir_txt, bench_stimulus):
 
 def main():
     os.makedirs("docs", exist_ok=True)
-    scratch_cir = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611\scratch\october_surprise_digital_raw.cir"
+    scratch_cir = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611\scratch\icio500_digital_raw.cir"
     cir_txt = export_kicad_netlist(scratch_cir)
 
     # Verify netlist connectivity invariant: 3V3_A touches ONLY C8 (zero resistors/diodes/headers)
@@ -98,7 +98,7 @@ V_DAISY_3V3A 3V3_A 0 DC 3.3
 I_LOAD_5V   +5V 0 DC 0.150
 I_LOAD_3V3F 3V3_D_FP 0 DC 0.100
 
-* Faceplate Satellite Context on U6 (faceplate_satellite.kicad_pcb: FB1 + 10uF + 4.7k I2C pullups + 30pF bus)
+* Faceplate Satellite Context on U6 (icio500_satellite.kicad_pcb: FB1 + 10uF + 4.7k I2C pullups + 30pF bus)
 L_FP_FB1 3V3_D_FP fp_3v3 1.2u
 R_FP_FB1 3V3_D_FP fp_3v3 600
 C_FP_C2  fp_3v3 0 10u

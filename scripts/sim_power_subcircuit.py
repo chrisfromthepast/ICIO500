@@ -2,7 +2,7 @@
 """In-KiCad ngspice verification suite for Subcircuit #1 (POWER) ONLY.
 
 Loads KiCad's built-in ngspice.dll directly against the untouched SPICE netlist
-exported from kicad/october_surprise.kicad_sch via `kicad-cli`.
+exported from kicad/icio500_carrier.kicad_sch via `kicad-cli`.
 """
 
 import ctypes
@@ -12,7 +12,7 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from sim_october_surprise import (
+from sim_carrier import (
     export_kicad_netlist,
     NgSpiceSession,
     parse_caps_from_cir,
@@ -25,7 +25,7 @@ PLOT_OUT = os.path.join("docs", "subcircuit1_power_spice.png")
 
 
 def build_session(bench_stimulus):
-    scratch_cir = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611\scratch\october_surprise_power_raw.cir"
+    scratch_cir = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611\scratch\icio500_power_raw.cir"
     cir_txt = export_kicad_netlist(scratch_cir)
     body_lines = [
         l for l in cir_txt.splitlines()

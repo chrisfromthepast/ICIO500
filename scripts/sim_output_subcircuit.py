@@ -2,7 +2,7 @@
 """In-KiCad ngspice verification suite for Subcircuit #3 (OUTPUT / CCOS) ONLY.
 
 Loads KiCad's built-in ngspice.dll directly against the untouched SPICE netlist
-exported from kicad/october_surprise.kicad_sch via `kicad-cli`.
+exported from kicad/icio500_carrier.kicad_sch via `kicad-cli`.
 """
 
 import ctypes
@@ -12,7 +12,7 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from sim_october_surprise import (
+from sim_carrier import (
     export_kicad_netlist,
     NgSpiceSession,
     parse_caps_from_cir,
@@ -64,7 +64,7 @@ def find_res_nodes(cir_txt, ref):
 
 def main():
     os.makedirs("docs", exist_ok=True)
-    scratch_cir = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611\scratch\october_surprise_output_raw.cir"
+    scratch_cir = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611\scratch\icio500_output_raw.cir"
     cir_txt = export_kicad_netlist(scratch_cir)
 
     r19_n1, r19_n2 = find_res_nodes(cir_txt, "R19")
@@ -212,13 +212,13 @@ R_LOAD     OUT_P OUT_N 10k
         except KeyError:
             pass
     vnoise_res_rms = float(np.sqrt(np.trapezoid(ext_dens_sq, f_n)))
-    # 4 op-amp noise gains seen at OUT_P-OUT_N: U3B (noise gain 3.37 * diff_out 2 = 6.74), U4A (~2), U7A (~2), U7B (~2)
-    en_opa = 2.9e-9 * math.sqrt((6.74 ** 2 + 2.0 ** 2 + 2.0 ** 2 + 2.0 ** 2) * (20000.0 - 20.0))
+    # 4 op-amp noise gains seen at OUT_P-OUT_N: U3B (noise gain 3.37 * diff_out 2 = 6.74) + U4A (~2) [OPA1656 @ 2.9nV], U7A (~2) + U7B (~2) [OPA2134PA @ 8nV]
+    en_opa = math.sqrt(((2.9e-9) ** 2 * (6.74 ** 2 + 2.0 ** 2) + (8.0e-9) ** 2 * (2.0 ** 2 + 2.0 ** 2)) * (20000.0 - 20.0))
     vnoise_tot_rms = math.hypot(vnoise_res_rms, en_opa)
     dr_out = 20.0 * math.log10(6.67 / vnoise_tot_rms)
     print(f"\n  [Subcircuit #3 20 Hz - 20 kHz Noise Floor (10k Low-Noise CCOS)]")
     print(f"    External Resistor Thermal Noise = {vnoise_res_rms*1e6:.2f} uVrms (diff OUT_P-OUT_N)")
-    print(f"    Total (Resistors + 4x OPA1656 @ 2.9nV/rtHz) = {vnoise_tot_rms*1e6:.2f} uVrms ({20*math.log10(vnoise_tot_rms/0.7746):+.1f} dBu)")
+    print(f"    Total (Resistors + 2x OPA1656 @ 2.9nV + 2x OPA2134PA @ 8nV) = {vnoise_tot_rms*1e6:.2f} uVrms ({20*math.log10(vnoise_tot_rms/0.7746):+.1f} dBu)")
     print(f"    Output Stage Dynamic Range (rel. +18.7 dBu / 6.67 Vrms) = {dr_out:.1f} dB")
 
     # -------------------------------------------------------------------------

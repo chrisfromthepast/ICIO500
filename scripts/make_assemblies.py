@@ -1,12 +1,12 @@
 """
-Generate full multi-board KiCad 3D assembly files for the ICIO500 modular satellite architecture:
-  1. kicad/icio500_satellite_wood_3d.kicad_pcb
-     (Carrier + Encoder + 0.8 mm Matte-Black Satellite PCB + 0.15 mm Diffuser Film + 3.175 mm Walnut Slots + Capstan Knob)
-  2. kicad/icio500_satellite_acrylic_3d.kicad_pcb
-     (Carrier + Encoder + 0.8 mm Matte-Black Satellite PCB + 3.000 mm Dead-Front Smoked Acrylic + Capstan Knob)
+Generate full multi-board KiCad 3D assembly files for ICIO500 Rev 3 under kicad/icio500_rev3.kicad_pro:
+  1. kicad/icio500_rev3.kicad_pcb
+     (Carrier + Rev 3 Encoder + 0.8 mm Matte-Black Satellite + 0.15 mm Diffuser Film + 3.175 mm Walnut + Knob)
+  2. kicad/icio500_rev3_acrylic_3d.kicad_pcb
+     (Carrier + Rev 3 Encoder + 0.8 mm Matte-Black Satellite + 3.000 mm Dead-Front Smoked Acrylic + Knob)
 
 All models live under kicad/3d_models/ and are referenced with portable ${KIPRJMOD}/3d_models/... paths.
-Does NOT modify in-production kicad/icio500.kicad_pcb, kicad/encoder_board.kicad_pcb, or fabrication/in_production/.
+Does NOT modify in-production files under fabrication/in_production/.
 """
 
 import os
@@ -219,11 +219,17 @@ def run():
     models_dir = "kicad/3d_models"
     os.makedirs(models_dir, exist_ok=True)
 
-    # 1. Export fresh Satellite PCB STEP & sync production Capstan Knob STEP into kicad/3d_models/
-    sat_pcb = "kicad/faceplate_satellite.kicad_pcb"
-    sat_step = os.path.join(models_dir, "faceplate_satellite.step")
+    # 1. Export fresh Satellite & Encoder PCB STEPs + sync Capstan v2 Knob STEP into kicad/3d_models/
+    sat_pcb = "kicad/icio500_satellite.kicad_pcb"
+    sat_step = os.path.join(models_dir, "icio500_satellite.step")
     subprocess.run(
         [KICAD_CLI, "pcb", "export", "step", "--force", "--subst-models", "-o", sat_step, sat_pcb],
+        check=True,
+    )
+    enc_pcb = "kicad/icio500_encoder.kicad_pcb"
+    enc_step = os.path.join(models_dir, "icio500_encoder.step")
+    subprocess.run(
+        [KICAD_CLI, "pcb", "export", "step", "--force", "--subst-models", "-o", enc_step, enc_pcb],
         check=True,
     )
     # Patch default green KiCad FR4/soldermask color in exported STEP to realistic JLCPCB Matte Black
@@ -241,7 +247,7 @@ def run():
         _mask_to_black,
         sat_step_txt,
     )
-    assert n_mask >= 1, "Failed to locate PCB soldermask COLOUR_RGB in faceplate_satellite.step"
+    assert n_mask >= 1, f"Failed to locate PCB soldermask COLOUR_RGB in {sat_step}"
     with open(sat_step, "w", encoding="utf-8") as f:
         f.write(sat_step_patched)
     print(f"Patched Matte Black soldermask in {sat_step}")
@@ -294,7 +300,7 @@ def run():
             "transparency": "0.22",
         },
         rects=[DIFFUSER_RECT],
-        circles=[(19.050, 109.350, 7.400)],
+        circles=[(19.050, 109.350, 9.800)],
     )
 
     z_acr_min, z_acr_max = export_panel_vrml(
@@ -342,8 +348,8 @@ def run():
     print(f"Wood panel   ox={ox_wood:.4f}, front X_local={x_wood_front:.4f}, knob ox={ox_knob_wood:.4f}")
     print(f"Acrylic      ox={ox_acr:.4f}, front X_local={x_acr_front:.4f}, knob ox={ox_knob_acr:.4f}")
 
-    enc_model = ("${KIPRJMOD}/3d_models/encoder_board.step", (7.175, -32.675, 0.240), (0, 90, 0))
-    sat_model = ("${KIPRJMOD}/3d_models/faceplate_satellite.step", (sat_ox, 66.675, -8.740), (0, 90, 0))
+    enc_model = ("${KIPRJMOD}/3d_models/icio500_encoder.step", (7.175, -32.675, 1.810), (0, 90, 0))
+    sat_model = ("${KIPRJMOD}/3d_models/icio500_satellite.step", (sat_ox, 66.675, -8.740), (0, 90, 0))
 
     wood_models = [
         enc_model,
@@ -360,9 +366,9 @@ def run():
         ("${KIPRJMOD}/3d_models/icio500_capstan_v2_knob.step", (ox_knob_acr, -42.675, 10.310), (0, 90, 0)),
     ]
 
-    src_carrier = "kicad/october_surprise.kicad_pcb" if os.path.exists("kicad/october_surprise.kicad_pcb") else "archive/rev1_bad_carrier/kicad_rev1/icio500.kicad_pcb"
-    write_assembly_pcb(src_carrier, "kicad/icio500_satellite_wood_3d.kicad_pcb", build_dummy_footprint(wood_models))
-    write_assembly_pcb(src_carrier, "kicad/icio500_satellite_acrylic_3d.kicad_pcb", build_dummy_footprint(acrylic_models))
+    src_carrier = "kicad/icio500_carrier.kicad_pcb" if os.path.exists("kicad/icio500_carrier.kicad_pcb") else "archive/rev1_bad_carrier/kicad_rev1/icio500.kicad_pcb"
+    write_assembly_pcb(src_carrier, "kicad/icio500_rev3.kicad_pcb", build_dummy_footprint(wood_models))
+    write_assembly_pcb(src_carrier, "kicad/icio500_rev3_acrylic_3d.kicad_pcb", build_dummy_footprint(acrylic_models))
 
 
 if __name__ == "__main__":

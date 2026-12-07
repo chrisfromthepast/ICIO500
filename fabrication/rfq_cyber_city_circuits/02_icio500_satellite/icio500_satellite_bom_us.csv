@@ -1,0 +1,14 @@
+Item,Designators,Qty,Value,Footprint,Mount,Manufacturer,MPN,Alt_MPN_or_Notes
+1,"BR1, BR2",2,M3 R/A SMT Bracket,Mounting_Wuerth_WP-SMRA-M3_L7mm_7466303_Horizontal,SMT,Wurth Elektronik,7466303,Bottom side; M3 right-angle threaded PCB terminal
+2,C1,1,100nF 16V X7R,C_0402_1005Metric,SMT,Samsung,CL05B104KO5NNNC,Bottom side; X7R 10% 16V 0402
+3,C2,1,10uF 10V X5R,C_0402_1005Metric,SMT,Samsung,CL05A106MP8NUB8,Bottom side; 10V X5R 0402 (>=3.0x margin on 3.3V)
+4,FB1,1,600R@100MHz 500mA,L_0402_1005Metric,SMT,Murata,BLM15AX601SN1D,Bottom side; 0402 Ferrite Bead
+5,J1,1,2x10 Vertical SMD Socket,Samtec_SSM-110-L-DV_2x10_P2.54mm_SMD,SMT,Samtec,SSM-110-L-DV,Bottom side; vertical SMD female socket mating Carrier U6 0.64mm sq pins
+6,R1,1,68R 1%,R_0402_1005Metric,SMT,Yageo,RC0402FR-0768RL,Bottom side; 0402 1% (Red LED D1 current limiter)
+7,"R2, R3",2,82R 1%,R_0402_1005Metric,SMT,Yageo,RC0402FR-0782RL,Bottom side; 0402 1% (Yellow LEDs D2..D3 current limiters)
+8,"R4, R5, R6, R7, R8, R9, R10",7,100R 1%,R_0402_1005Metric,SMT,Yageo,RC0402FR-07100RL,Bottom side; 0402 1% (Green LEDs D4..D10 current limiters)
+9,"R11, R12",2,4.7k 1%,R_0402_1005Metric,SMT,Yageo,RC0402FR-074K7L,Bottom side; 0402 1% I2C pull-ups
+10,U1,1,PCA9555PW,TSSOP-24_4.4x7.8mm_P0.65mm,SMT,NXP,"PCA9555PW,118",Bottom side; 16-bit I2C I/O Expander TSSOP-24 (VU D1..D10 sink)
+11,D1,1,Reverse LED Red 1206,LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm,SMT,Lite-On,LTST-C230KRKT,Bottom side over 1.92x1.68mm NPTH slot (0.40mm pad overlap/side); Alt: XL-3216SURC-FB
+12,"D2, D3",2,Reverse LED Yellow 1206,LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm,SMT,Lite-On,LTST-C230KSKT,Bottom side over 1.92x1.68mm NPTH slot (0.40mm pad overlap/side); Alt: XL-3216UYC-FB
+13,"D4, D5, D6, D7, D8, D9, D10",7,Reverse LED Green 1206,LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm,SMT,Lite-On,LTST-C230TGKT,Bottom side over 1.92x1.68mm NPTH slot (0.40mm pad overlap/side); Alt: XL-3216UGC-FB

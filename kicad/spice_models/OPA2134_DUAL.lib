@@ -1,0 +1,10 @@
+* DIP-8 / SOIC-8 Dual Wrapper around Texas Instruments Official OPAx134 Macro-model (SBOM042 Final 1.4)
+* Pin numbers 1..8 match OPA2134.PDF (SBOS058A, 8-Pin PDIP/SOIC Top View) 1-to-1:
+*   1 = OUT A, 2 = -IN A, 3 = +IN A, 4 = V-, 5 = +IN B, 6 = -IN B, 7 = OUT B, 8 = V+
+* OPAx134 subcircuit interface: .SUBCKT OPAx134 IN+ IN- VCC VEE OUT
+.include "OPA2134.lib"
+
+.SUBCKT OPA2134_DUAL 1 2 3 4 5 6 7 8
+X_CH_A 3 2 8 4 1 OPAx134
+X_CH_B 5 6 8 4 7 OPAx134
+.ENDS OPA2134_DUAL

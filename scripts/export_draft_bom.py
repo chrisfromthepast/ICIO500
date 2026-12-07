@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Export grouped draft BOM from kicad/october_surprise.kicad_sch."""
+"""Export grouped draft BOM from kicad/icio500_carrier.kicad_sch."""
 
 import csv
 import os
 import re
 from collections import defaultdict
 
-SCH_PATH = os.path.join("kicad", "october_surprise.kicad_sch")
-BOM_OUT = os.path.join("docs", "october_surprise_draft_bom.csv")
+SCH_PATH = os.path.join("kicad", "icio500_carrier.kicad_sch")
+BOM_OUT = os.path.join("docs", "icio500_carrier_draft_bom.csv")
 
 # Verified live JLCPCB stock & unit price captured 2026-11-25 via JLCPCB API
 LCSC_CATALOG = {
@@ -47,6 +47,7 @@ LCSC_CATALOG = {
     "C110776": ("837615", "0.0275", "Yageo RT0603BRD071KL 1k 75V ±0.1% 25ppm Thin Film 0603"),
     "C113947": ("635226", "0.0138", "BAV21W 200V/250Vrrm 200mA High-Voltage Switching Diode SOD-123"),
     "C2874007": ("52310", "0.2022", "XFCN IC254V-12-08-0743 Machined Round-Pin DIP-8 Socket (for socketed U2, U7)"),
+    "C12891": ("Active (LCSC/DK>115k)", "-", "Samsung CL31A226KAHNNNE 22uF 25V X5R 1206 MLCC (U6 3V3_D_FP Bulk)"),
 }
 
 
@@ -91,7 +92,13 @@ def main():
         total_bom = 0.0
         for (val, fp, mpn, lcsc, vr), refs in sorted(groups.items(), key=lambda kv: ref_sort_key(sorted(kv[1])[0])):
             srefs = sorted(refs, key=ref_sort_key)
-            stk, price, desc = LCSC_CATALOG.get(lcsc, ("-", "-", "Card edge PCB fingers (no BOM part)" if not lcsc else ""))
+            if not lcsc:
+                if mpn == "PRPC005DBAN-M71RC":
+                    stk, price, desc = ("Active (DigiKey)", "-", "Sullins 2x5 2.54mm Right-Angle Male Pin Header")
+                else:
+                    stk, price, desc = ("-", "-", "Card edge PCB fingers (no BOM part)")
+            else:
+                stk, price, desc = LCSC_CATALOG.get(lcsc, ("-", "-", ""))
             try:
                 total_bom += float(price) * len(srefs)
             except Exception:

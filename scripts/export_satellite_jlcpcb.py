@@ -1,9 +1,9 @@
 """
 Export JLCPCB Gerber, Drill, BOM, and CPL deliverables exclusively for the 0.8 mm 2-layer
-Satellite Active PCB (kicad/faceplate_satellite.kicad_pcb) into:
+Satellite Active PCB (kicad/icio500_satellite.kicad_pcb) into:
   fabrication/satellite_faceplate/jlcpcb_satellite_pcb/
 
-Does NOT touch in_production/ or archived_v1_blind_slot/ packages.
+Does NOT touch in_production/ or archive/.
 """
 
 import csv
@@ -13,24 +13,23 @@ import subprocess
 import zipfile
 
 KICAD_CLI = r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
-PCB_PATH = "kicad/faceplate_satellite.kicad_pcb"
+PCB_PATH = "kicad/icio500_satellite.kicad_pcb"
 OUT_DIR = "fabrication/satellite_faceplate/jlcpcb_satellite_pcb"
 
 SATELLITE_GROUPS = [
-    ("WP-SMRA-M3",          "BR1,BR2", "Mounting_Wuerth_WP-SMRA-M3_L7mm_7466303_Horizontal", "C5523891"),
-    ("100nF",               "C1",      "C_0402_1005Metric",                                  "C1525"),
-    ("10uF",                "C2",      "C_0402_1005Metric",                                  "C15525"),
-    ("BLM15AX601SN1D",      "FB1",     "L_0402_1005Metric",                                  "C76886"),
-    ("Conn_02x10_Odd_Even", "J1",      "PinSocket_2x10_P2.54mm_Vertical_SMD",                "C41427539"),
-    ("68R",                 "R1",      "R_0402_1005Metric",                                  "C25131"),
-    ("82R",                 "R2,R3",   "R_0402_1005Metric",                                  "C25136"),
-    ("100R", "R4,R5,R6,R7,R8,R9,R10,R16,R17,R18,R19,R20,R21", "R_0402_1005Metric",           "C25076"),
-    ("4.7k",                "R11,R12", "R_0402_1005Metric",                                  "C25900"),
-    ("PCA9555PW",           "U1",      "TSSOP-24_4.4x7.8mm_P0.65mm",                         "C128392"),
-    ("XL-3216SURC-FB",      "D1,D11,D14",                   "LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm", "C3646938"),
-    ("XL-3216UYC-FB",       "D2,D3",                        "LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm", "C3646939"),
-    ("XL-3216UGC-FB",       "D4,D5,D6,D7,D8,D9,D10,D12,D15","LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm", "C3646937"),
-    ("XL-3216UBC-FB",       "D13,D16",                      "LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm", "C3646941"),
+    ("WP-SMRA-M3",          "BR1,BR2",             "Mounting_Wuerth_WP-SMRA-M3_L7mm_7466303_Horizontal", "C5523891"),
+    ("100nF",               "C1",                  "C_0402_1005Metric",                                  "C1525"),
+    ("10uF",                "C2",                  "C_0402_1005Metric",                                  "C15525"),
+    ("BLM15AX601SN1D",      "FB1",                 "L_0402_1005Metric",                                  "C76886"),
+    ("SSM-110-L-DV",        "J1",                  "Samtec_SSM-110-L-DV_2x10_P2.54mm_SMD",               "C41427539"),
+    ("68R",                 "R1",                  "R_0402_1005Metric",                                  "C25131"),
+    ("82R",                 "R2,R3",               "R_0402_1005Metric",                                  "C25136"),
+    ("100R",                "R4,R5,R6,R7,R8,R9,R10", "R_0402_1005Metric",                                "C25076"),
+    ("4.7k",                "R11,R12",             "R_0402_1005Metric",                                  "C25900"),
+    ("PCA9555PW",           "U1",                  "TSSOP-24_4.4x7.8mm_P0.65mm",                         "C128392"),
+    ("XL-3216SURC-FB",      "D1",                  "LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm",     "C3646938"),
+    ("XL-3216UYC-FB",       "D2,D3",               "LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm",     "C3646939"),
+    ("XL-3216UGC-FB",       "D4,D5,D6,D7,D8,D9,D10", "LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm",   "C3646937"),
 ]
 
 # Verified KiCad->JLCPCB bottom TSSOP-24 orientation matching commit 8614cab
@@ -38,7 +37,7 @@ POS_OVERRIDE = {
     "U1": ("31.800000", "-52.000000", "270.000000"),
 }
 
-EXCLUDE_REFS = {"MH_TOP_L", "MH_TOP_R"}
+EXCLUDE_REFS = {"MH1", "MH2"}
 
 
 def run():

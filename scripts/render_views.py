@@ -14,9 +14,9 @@ import subprocess
 from PIL import Image
 
 KICAD_CLI = r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
-WOOD_ASSY = r"kicad\icio500_satellite_wood_3d.kicad_pcb"
-ACRYLIC_ASSY = r"kicad\icio500_satellite_acrylic_3d.kicad_pcb"
-SAT_PCB = r"kicad\faceplate_satellite.kicad_pcb"
+WOOD_ASSY = r"kicad\icio500_rev3.kicad_pcb"
+ACRYLIC_ASSY = r"kicad\icio500_rev3_acrylic_3d.kicad_pcb"
+SAT_PCB = r"kicad\icio500_satellite.kicad_pcb"
 ART_DIR = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611"
 
 # Each entry: (tag, pcb_path, out_path, kicad_flags, post_transpose)

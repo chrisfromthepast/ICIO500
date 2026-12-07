@@ -1,0 +1,9 @@
+Item,Designators,Qty,Value,Footprint,Mount,Manufacturer,MPN,Alt_MPN_or_Notes
+1,C1,1,100nF 50V X7R,C_0603_1608Metric,SMT,Yageo,CC0603KRX7R9BB104,Top side; +5V_ENC local bypass
+2,ENC1,1,PEL12T-4226G-S1024,RotaryEncoder_Bourns_PEL12T_RGB_Switch,THT,Bourns,PEL12T-4226G-S1024,Top side; 12mm RGB illuminated clear-shaft encoder w/ switch & M9 bushing
+3,P1,1,2x5 Female 2.54mm,PinSocket_2x05_P2.54mm_Vertical,THT,Sullins,PPPC052LFBN-RC,Bottom side; 8.5mm height 2x5 vertical female socket (mates Carrier J_ENC1)
+4,"Q1, Q2, Q3, Q4",4,2N7002,SOT-23,SMT,onsemi / Diodes Inc.,2N7002,Top side; N-ch MOSFET low-side RGB sink drivers (Q1-Q3) & switch inverter (Q4)
+5,"R1, R2, R3",3,100k 0.1%,R_0603_1608Metric,SMT,Yageo,RT0603BRD07100KL,Top side; Q1..Q3 gate pull-downs
+6,R4,1,390R 0.1%,R_0603_1608Metric,SMT,Yageo,RT0603BRD07390RL,Top side; Red LED anode->cathode current limiter on +5V_ENC
+7,"R5, R6",2,220R 0.1%,R_0603_1608Metric,SMT,Yageo,RT0603BRD07220RL,Top side; Green & Blue LED current limiters on +5V_ENC
+8,R7,1,10k 0.1%,R_0603_1608Metric,SMT,Yageo,RT0603BRD0710KL,Top side; ENC1 push-switch N.O. pull-down to GND

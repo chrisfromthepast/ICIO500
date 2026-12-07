@@ -2,7 +2,7 @@
 """In-KiCad ngspice verification suite for Subcircuit #2 (BALANCED INPUT) ONLY.
 
 Loads KiCad's built-in ngspice.dll directly against the untouched SPICE netlist
-exported from kicad/october_surprise.kicad_sch via `kicad-cli`.
+exported from kicad/icio500_carrier.kicad_sch via `kicad-cli`.
 """
 
 import ctypes
@@ -12,7 +12,7 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from sim_october_surprise import (
+from sim_carrier import (
     export_kicad_netlist,
     NgSpiceSession,
     parse_caps_from_cir,
@@ -66,7 +66,7 @@ def find_res_nodes(cir_txt, ref):
 
 def main():
     os.makedirs("docs", exist_ok=True)
-    scratch_cir = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611\scratch\october_surprise_input_raw.cir"
+    scratch_cir = r"C:\Users\Chris Williams\.gemini\antigravity\brain\27d96d43-0ba0-4cfa-ba0b-2ac48d075611\scratch\icio500_input_raw.cir"
     cir_txt = export_kicad_netlist(scratch_cir)
 
     r1_n1, r1_n2, _ = find_res_nodes(cir_txt, "R1")
@@ -198,14 +198,14 @@ R_LOAD OUT_P OUT_N 10k
             pass
     vnoise_res_out_rms = float(np.sqrt(np.trapezoid(ext_dens_sq, f_n)))
     lin_gain = 10.0 ** (g_1k / 20.0)
-    # RSS with 3x OPA1656 datasheet broadband e_n = 2.9 nV/rtHz (U2A, U2B at gain 0.15; U3A at gain ~1.15)
-    en_opa = 2.9e-9 * math.sqrt((2 * (lin_gain ** 2) + (1.0 + 0.15) ** 2) * (20000.0 - 20.0))
+    # RSS with 2x OPA2134PA @ 8.0 nV/rtHz (U2A, U2B at lin_gain) + 1x OPA1656 @ 2.9 nV/rtHz (U3A at gain ~1.15)
+    en_opa = math.sqrt((2 * (8.0e-9 * lin_gain) ** 2 + (2.9e-9 * (1.0 + 0.15)) ** 2) * (20000.0 - 20.0))
     vnoise_out_rms = math.hypot(vnoise_res_out_rms, en_opa)
     vnoise_in_rms = vnoise_out_rms / lin_gain
     snr_187 = 20.0 * math.log10(1.0 / vnoise_out_rms)  # relative to 0 dBFS = 1.0 Vrms at DAISY_AUDIO_IN
     print(f"\n  [Subcircuit #2 20 Hz - 20 kHz Noise Floor]")
     print(f"    External Resistor Thermal Noise  = {vnoise_res_out_rms*1e6:.2f} uVrms (at DAISY_AUDIO_IN)")
-    print(f"    Total (Resistors + 3x OPA1656 @ 2.9nV/rtHz) = {vnoise_out_rms*1e6:.2f} uVrms")
+    print(f"    Total (Resistors + 2x OPA2134PA @ 8nV + 1x OPA1656 @ 2.9nV) = {vnoise_out_rms*1e6:.2f} uVrms")
     print(f"    Input-Referred Noise (/ {lin_gain:.4f})  = {vnoise_in_rms*1e6:.2f} uVrms ({20*math.log10(vnoise_in_rms/0.7746):+.1f} dBu)")
     print(f"    Front-End Dynamic Range (rel. +18.7 dBu / 1 Vrms) = {snr_187:.1f} dB")
 
