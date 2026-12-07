@@ -16,8 +16,8 @@ void AudioCallback(daisy::AudioHandle::InputBuffer  in,
         icio500::EngineMode active = icio500::EngineMode::kCloudSeed;
         const float fade_gain      = g_crossfader.StepGain(active);
 
-        float wet_l = in[0][i];
-        float wet_r = in[1][i];
+        // ICIO500 Rev 3 is mono (Left channel in[0] / out[0]; Right channel is unconnected)
+        float wet_mono = in[0][i];
 
         switch (active) {
             case icio500::EngineMode::kCloudSeed:
@@ -29,8 +29,9 @@ void AudioCallback(daisy::AudioHandle::InputBuffer  in,
                 break;
         }
 
-        out[0][i] = wet_l * fade_gain;
-        out[1][i] = wet_r * fade_gain;
+        const float mono_out = wet_mono * fade_gain;
+        out[0][i]            = mono_out;
+        out[1][i]            = mono_out;
     }
 }
 } // namespace

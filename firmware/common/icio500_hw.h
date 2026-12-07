@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#if defined(__ARM_ARCH) || defined(DAISY_SEED_H)
+#if defined(__ARM_ARCH) || defined(DSY_SEED_H) || defined(DAISY_SEED_H)
 #include "daisy_seed.h"
 #ifndef ICIO500_SDRAM_BSS
 #define ICIO500_SDRAM_BSS DSY_SDRAM_BSS
@@ -36,7 +36,7 @@ enum class EngineMode : uint8_t {
     kCount     = 5
 };
 
-// 3-bit hardware RGB color for the PCA9555 Encoder RGBRGB ring (P1_2=G, P1_3=B, P1_4=R)
+// 3-bit hardware RGB color for Rev 3.0 direct GPIO MOSFETs (D25=R, D24=G, D28=B; Active-HIGH)
 struct RgbColor {
     bool r = false;
     bool g = false;
@@ -198,9 +198,9 @@ public:
     }
 
     // Packs active-low 16-bit PCA9555 port registers (Port 0 = low byte, Port 1 = high byte)
-    // Hardware layout (PCA9555 on active faceplate):
+    // Rev 3.0 Hardware layout (PCA9555 on VU-only active Satellite faceplate):
     // Port 0: P0_7..P0_0 = D1..D8 (D1 = bit 7 down to D8 = bit 0)
-    // Port 1: P1_0 = D9 (bit 0), P1_1 = D10 (bit 1), P1_2 = RGB_G (bit 2), P1_3 = RGB_B (bit 3), P1_4 = RGB_R (bit 4)
+    // Port 1: P1_0 = D9 (bit 0), P1_1 = D10 (bit 1), P1_2..P1_7 unused (ENC RGB moved to D25/D24/D28)
     uint16_t PackPca9555ActiveLow() const noexcept {
         uint8_t port0_active = 0;
         uint8_t port1_active = 0;
@@ -216,15 +216,14 @@ public:
         if (bar_leds_[8]) port1_active |= (1U << 0);
         if (bar_leds_[9]) port1_active |= (1U << 1);
 
-        // 6-LED RGBRGB Ring on Port 1 (P1_2=G, P1_3=B, P1_4=R)
-        if (enc_rgb_.g) port1_active |= (1U << 2);
-        if (enc_rgb_.b) port1_active |= (1U << 3);
-        if (enc_rgb_.r) port1_active |= (1U << 4);
-
         // Invert because LED cathodes are driven low by PCA9555 (0 = ON, 1 = OFF)
         const uint8_t p0_reg = static_cast<uint8_t>(~port0_active);
         const uint8_t p1_reg = static_cast<uint8_t>(~port1_active);
         return static_cast<uint16_t>(p0_reg) | (static_cast<uint16_t>(p1_reg) << 8U);
+    }
+
+    RgbColor GetEncRgb() const noexcept {
+        return enc_rgb_;
     }
 
 private:
@@ -239,7 +238,7 @@ private:
     bool                          in_select_mode_ = false;
 };
 
-#if defined(DAISY_SEED_H)
+#if defined(DSY_SEED_H) || defined(DAISY_SEED_H)
 class Hardware {
 public:
     static constexpr uint8_t kPca9555Addr = 0x20; // 7-bit I2C address with A0=A1=A2=GND
@@ -250,10 +249,19 @@ public:
         seed_.SetAudioBlockSize(block_size);
         seed_.SetAudioSampleRate(daisy::SaiHandle::Config::SampleRate::SAI_48KHZ);
 
-        // Initialize Quadrature Encoder on D15 (ENC_A), D16 (ENC_B), D17 (ENC_SW)
+        // Initialize Quadrature Encoder on D15 (ENC_A), D16 (ENC_B), D17 (ENC_SW; Q4 inverts active-HIGH PEL12T switch -> active-LOW)
         encoder_.Init(daisy::seed::D15, daisy::seed::D16, daisy::seed::D17);
 
-        // Initialize I2C1 on D11 (SCL) and D12 (SDA) for PCA9555 LED Driver
+        // Initialize Rev 3.0 Bourns PEL12T RGB Shaft MOSFET Drivers (active-HIGH into Q1..Q3 2N7002 gates):
+        // Pin 32 = D25 -> ENC_LED_R (Q1), Pin 31 = D24 -> ENC_LED_G (Q2), Pin 35 = D28 -> ENC_LED_B (Q3)
+        enc_led_r_.Init(daisy::seed::D25, daisy::GPIO::Mode::OUTPUT);
+        enc_led_g_.Init(daisy::seed::D24, daisy::GPIO::Mode::OUTPUT);
+        enc_led_b_.Init(daisy::seed::D28, daisy::GPIO::Mode::OUTPUT);
+        enc_led_r_.Write(false);
+        enc_led_g_.Write(false);
+        enc_led_b_.Write(false);
+
+        // Initialize I2C1 on D11 (SCL) and D12 (SDA) for PCA9555 VU LED Driver
         daisy::I2CHandle::Config i2c_cfg;
         i2c_cfg.periph         = daisy::I2CHandle::Config::Peripheral::I2C_1;
         i2c_cfg.speed          = daisy::I2CHandle::Config::Speed::I2C_400KHZ;
@@ -262,8 +270,11 @@ public:
         i2c_cfg.pin_config.sda = daisy::seed::D12;
         i2c_.Init(i2c_cfg);
 
-        // Configure PCA9555 Port 0 & Port 1 as outputs (Register 0x06 & 0x07 = 0x00)
-        uint8_t cfg_cmd[3] = {0x06, 0x00, 0x00};
+        // Initialize PCA9555 outputs ALL OFF (active-LOW = 0xFF) BEFORE setting direction
+        // to prevent power-up LED glitch; Port 0 = D1..D8 (all outputs), Port 1 = D9..D10 (IO1_0..1 outputs, IO1_2..7 unused inputs)
+        uint8_t init_out[3] = {0x02, 0xFF, 0xFF};
+        uint8_t cfg_cmd[3]  = {0x06, 0x00, 0xFC};
+        i2c_.TransmitBlocking(kPca9555Addr, init_out, 3, 10);
         i2c_.TransmitBlocking(kPca9555Addr, cfg_cmd, 3, 10);
     }
 
@@ -271,7 +282,7 @@ public:
         seed_.StartAudio(cb);
     }
 
-    float SampleRate() const noexcept {
+    float SampleRate() noexcept {
         return seed_.AudioSampleRate();
     }
 
@@ -283,7 +294,13 @@ public:
 
         ui_.Update(now_ms, btn_pressed, enc_delta, params);
 
-        // Only transmit I2C frame when LED state changes
+        // Update Bourns PEL12T RGB clear-shaft LEDs directly via D25/D24/D28 MOSFET gates
+        const RgbColor rgb = ui_.GetEncRgb();
+        enc_led_r_.Write(rgb.r);
+        enc_led_g_.Write(rgb.g);
+        enc_led_b_.Write(rgb.b);
+
+        // Only transmit I2C frame when 10-LED VU bar state changes
         const uint16_t packed = ui_.PackPca9555ActiveLow();
         if (packed != prev_leds_) {
             prev_leds_         = packed;
@@ -300,6 +317,9 @@ private:
     daisy::DaisySeed seed_;
     daisy::Encoder   encoder_;
     daisy::I2CHandle i2c_;
+    daisy::GPIO      enc_led_r_;
+    daisy::GPIO      enc_led_g_;
+    daisy::GPIO      enc_led_b_;
     ModeUiController ui_;
     uint16_t         prev_leds_ = 0xFFFFU;
 };

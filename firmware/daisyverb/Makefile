@@ -1,10 +1,12 @@
 TARGET = icio500_daisyverb
-APP_TYPE = BOOT_SRAM
+APP_TYPE ?= BOOT_SRAM
+OPT = -O3
+CPP_STANDARD = -std=gnu++17
 
 CPP_SOURCES = main.cpp
 
 LIBDAISY_DIR ?= ../../libDaisy
-CFLAGS += -O3 -I../common
+C_INCLUDES += -I../common
 
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile

@@ -1,90 +1,116 @@
 /*
-MIT License
+ * MIT License
+ * Copyright (c) 2017 Valdemar Erlingsson (Original CloudSeed C# / DSP Engine)
+ * Copyright (c) 2020 Erwin Coumans / Keith Bloemer (C++ & Daisy Seed Port)
+ * Copyright (c) 2026 Chris Williams / SeaDubs (ICIO500 Rev 3 Firmware Integration)
+ */
 
-Copyright (c) 2017 Valdemar Erlingsson (Original CloudSeed C# / DSP Engine)
-Copyright (c) 2020 Vasilyave / Erwin Coumans / Keith Bloemer (C++ & Daisy Seed Port)
-Copyright (c) 2026 Chris Williams / SeaDubs (ICIO500 Firmware Integration)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-*/
-
-#include "daisy_seed.h"
+#include "icio500_hw.h"
+#include "CloudSeed/Default.h"
 #include "CloudSeed/ReverbController.h"
 #include "CloudSeed/FastSin.h"
 #include "CloudSeed/AudioLib/ValueTables.h"
-#include "CloudSeed/AllpassDiffuser.h"
-#include "CloudSeed/MultitapDiffuser.h"
+#include <cmath>
 
-using namespace daisy;
+// CloudSeed expects this exact global allocator symbol for its delay line pool in Daisy 64MB SDRAM
+#define CUSTOM_POOL_SIZE (48 * 1024 * 1024)
+ICIO500_SDRAM_BSS char custom_pool[CUSTOM_POOL_SIZE];
+size_t                 pool_index = 0;
 
-DaisySeed hw;
-CloudSeed::ReverbController* reverb = nullptr;
-
-// Allocate CloudSeed's delay line pool in Daisy Seed 64MB SDRAM (up to 32 MB)
-DSY_SDRAM_BSS char sdram_pool[32 * 1024 * 1024];
-size_t pool_offset = 0;
-
-void* custom_pool_alloc(size_t size) {
+void* custom_pool_allocate(size_t size) {
     // 4-byte align allocations in SDRAM
-    size = (size + 3) & ~static_cast<size_t>(3);
-    if (pool_offset + size > sizeof(sdram_pool)) {
+    size = (size + 3U) & ~static_cast<size_t>(3U);
+    if (pool_index + size >= CUSTOM_POOL_SIZE) {
         return nullptr;
     }
-    void* ptr = &sdram_pool[pool_offset];
-    pool_offset += size;
+    void* ptr = &custom_pool[pool_index];
+    pool_index += size;
     return ptr;
 }
 
-void AudioCallback(AudioHandle::InputBuffer in,
-                   AudioHandle::OutputBuffer out,
-                   size_t size) {
-    // CloudSeed processes non-interleaved float* buffers in-place or L/R
-    reverb->Process(const_cast<float*>(in[0]),
-                    const_cast<float*>(in[1]),
-                    out[0],
-                    out[1],
-                    size);
+namespace {
+icio500::Hardware            g_hw;
+icio500::Params              g_params;
+CloudSeed::ReverbController* g_reverb = nullptr;
+
+float g_prev_mix     = -1.0f;
+float g_prev_decay   = -1.0f;
+float g_prev_damping = -1.0f;
+float g_prev_mod     = -1.0f;
+
+void ApplyParamsIfChanged(const icio500::Params& p) {
+    if (!g_reverb) return;
+    constexpr float kEps = 0.005f;
+
+    const float mix = icio500::ClampUnit(p.mix);
+    if (std::fabs(mix - g_prev_mix) > kEps) {
+        g_reverb->SetParameter(::Parameter::DryOut, 1.0f - mix);
+        g_reverb->SetParameter(::Parameter::MainOut, mix);
+        g_reverb->SetParameter(::Parameter::EarlyOut, mix * 0.85f);
+        g_prev_mix = mix;
+    }
+
+    const float decay = icio500::ClampUnit(p.decay);
+    if (std::fabs(decay - g_prev_decay) > kEps) {
+        g_reverb->SetParameter(::Parameter::LineDecay, decay);
+        g_prev_decay = decay;
+    }
+
+    const float damping = icio500::ClampUnit(p.damping);
+    if (std::fabs(damping - g_prev_damping) > kEps) {
+        g_reverb->SetParameter(::Parameter::PostCutoffFrequency, 1.0f - damping * 0.85f);
+        g_prev_damping = damping;
+    }
+
+    const float mod = icio500::ClampUnit(p.mod);
+    if (std::fabs(mod - g_prev_mod) > kEps) {
+        g_reverb->SetParameter(::Parameter::LineModAmount, mod);
+        g_reverb->SetParameter(::Parameter::LateDiffusionFeedback, 0.35f + mod * 0.55f);
+        g_prev_mod = mod;
+    }
 }
 
-int main(void) {
-    hw.Configure();
-    hw.Init();
-    hw.SetAudioBlockSize(48);
-    hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
+void AudioCallback(daisy::AudioHandle::InputBuffer  in,
+                   daisy::AudioHandle::OutputBuffer out,
+                   size_t                           size) {
+    // ICIO500 Rev 3 is mono (Left channel in[0] / out[0]; Right channel is unconnected)
+    float ins[2 * 48];
+    float outs[2 * 48];
+    const size_t n = size <= 48 ? size : 48;
 
-    // Initialize lookup tables in CloudSeed
+    for (size_t i = 0; i < n; ++i) {
+        const float x  = in[0][i];
+        ins[2 * i]     = x;
+        ins[2 * i + 1] = x;
+    }
+
+    g_reverb->Process(ins, outs, static_cast<int>(n));
+
+    for (size_t i = 0; i < n; ++i) {
+        const float mono_out = 0.5f * (outs[2 * i] + outs[2 * i + 1]);
+        out[0][i]            = mono_out;
+        out[1][i]            = mono_out;
+    }
+}
+} // namespace
+
+int main() {
+    g_hw.Init(48);
+
+    // Initialize CloudSeed lookup tables & instance in SDRAM pool
     AudioLib::ValueTables::Init();
     CloudSeed::FastSin::Init();
 
-    // Instantiate controller at 48kHz and load initial factory preset (0-9)
-    static CloudSeed::ReverbController reverb_instance(48000);
-    reverb = &reverb_instance;
-    reverb->initFactoryChorus(); // e.g., Chorus / Dullighan / Hyperplane / MediumSpace
+    g_reverb = new CloudSeed::ReverbController(static_cast<int>(g_hw.SampleRate()));
+    g_reverb->initFactoryChorus();
+    g_reverb->ClearBuffers();
+    ApplyParamsIfChanged(g_params);
 
-    hw.StartAudio(AudioCallback);
+    g_hw.StartAudio(AudioCallback);
 
-    while(1) {
-        // Poll ICIO500 encoders / switches and update CloudSeed parameters:
-        // reverb->SetParameter(::Parameter::DryOut, val);
-        // reverb->SetParameter(::Parameter::LateOut, val);
-        // reverb->SetParameter(::Parameter::LineDecay, val);
-        // reverb->SetParameter(::Parameter::LateDiffusionFeedback, val);
-        System::Delay(1);
+    while (true) {
+        g_hw.PollControls(g_params);
+        ApplyParamsIfChanged(g_params);
+        daisy::System::Delay(1);
     }
 }

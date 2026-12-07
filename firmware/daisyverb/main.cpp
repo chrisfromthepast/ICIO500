@@ -195,8 +195,15 @@ ICIO500_SDRAM_BSS icio500::daisyverb::DattorroPlateEngine g_engine;
 void AudioCallback(daisy::AudioHandle::InputBuffer  in,
                    daisy::AudioHandle::OutputBuffer out,
                    size_t                           size) {
+    // ICIO500 Rev 3 is mono (Left channel in[0] / out[0]; Right channel is unconnected)
     for (size_t i = 0; i < size; ++i) {
-        g_engine.ProcessSample(in[0][i], in[1][i], out[0][i], out[1][i]);
+        const float x = in[0][i];
+        float       y_l = 0.0f;
+        float       y_r = 0.0f;
+        g_engine.ProcessSample(x, x, y_l, y_r);
+        const float mono_out = 0.5f * (y_l + y_r);
+        out[0][i]            = mono_out;
+        out[1][i]            = mono_out;
     }
 }
 } // namespace
