@@ -1,30 +1,37 @@
 ICIO500/
 └── firmware/
+    ├── main.cpp                 # Unified 5-in-1 Multi-Mode Firmware (Hold encoder 2s to switch D1..D5)
+    ├── Makefile                 # Builds icio500_unified (default APP_TYPE=BOOT_SRAM for Daisy Bootloader)
     ├── common/
     │   └── icio500_hw.h         # Shared Rev 3 Daisy Seed driver: mono audio, PCA9555PW VU (I2C1 D11/D12 @ 0x20),
     │                            # PEL12T encoder (D15/D16/D17), direct RGB MOSFET LEDs (D25/D24/D28)
-    ├── cloudseed/               # CloudSeed Algorithmic Reverb (MIT, ValdemarOrn / Erwin Coumans)
+    ├── cloudseed/               # Mode D1: CloudSeed Algorithmic Reverb (MIT, ValdemarOrn / Erwin Coumans)
     │   ├── CloudSeed/           # Vendored MIT DSP engine
+    │   ├── CloudSeedEngine.h
     │   ├── main.cpp
     │   └── Makefile
-    ├── daisyverb/               # Dattorro Figure-Eight Plate Reverb (MIT)
+    ├── daisyverb/               # Mode D2: Dattorro Figure-Eight Plate Reverb (MIT)
+    │   ├── DaisyVerbEngine.h
     │   ├── main.cpp
     │   └── Makefile
-    ├── funbox_reverbs/          # 8x8 Hadamard FDN + Octave Shimmer Reverb (MIT)
+    ├── funbox_reverbs/          # Mode D3: 8x8 Hadamard FDN + Octave Shimmer Reverb (MIT)
+    │   ├── FunBoxEngine.h
     │   ├── main.cpp
     │   └── Makefile
-    ├── covol/                   # Zero-latency Uniform Partitioned Overlap-Save Convolution (MIT)
+    ├── covol/                   # Mode D4: Zero-latency Uniform Partitioned Overlap-Save Convolution (MIT)
+    │   ├── ConvolEngine.h
     │   ├── main.cpp
     │   └── Makefile
-    ├── roomove/                 # Roomove Dereverberation target (links sibling ../../../Roomove/dsp)
-    │   ├── main.cpp
-    │   └── Makefile
-    └── main.cpp                 # Unified multi-mode skeleton
+    └── roomove/                 # Mode D5: Roomove Dereverberation (links sibling Roomove/dsp)
+        ├── RoomoveEngine.h
+        ├── main.cpp
+        └── Makefile
 
 Build & Flash (requires libDaisy at repo root: git clone --depth 1 --recurse-submodules https://github.com/electro-smith/libDaisy.git && make -C libDaisy -j):
-  Direct STM32 ROM DFU (no Daisy Bootloader needed, 0x08000000):
+  Unified 5-in-1 Firmware (requires Daisy Bootloader flashed once via `make -C firmware program-boot`):
+    make -C firmware -j
+    make -C firmware program-dfu
+
+  Standalone Single-Mode Firmwares (direct STM32 ROM DFU, no Daisy Bootloader needed, 0x08000000):
     make -C firmware/<target> APP_TYPE=BOOT_NONE -j
     make -C firmware/<target> APP_TYPE=BOOT_NONE program-dfu
-  Daisy Bootloader (QSPI/SRAM, 0x90040000):
-    make -C firmware/<target> APP_TYPE=BOOT_SRAM -j
-    make -C firmware/<target> APP_TYPE=BOOT_SRAM program-dfu
